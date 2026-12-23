@@ -2,7 +2,8 @@
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
 Phases 1 to 4 are built: the routing engine, database, login, roles, truck types, drawing
-restrictions on a map, and running jobs. The Google-style endpoint comes next.
+restrictions on a map, and running jobs. Phase 5 has logging and rate limits; its
+Google-style endpoint waits for sample requests.
 
 ## Develop
 
@@ -97,7 +98,14 @@ The API runs in Mumbai (`bom1` in `vercel.json`), next to the database.
 - Each job is planned twice, with and without the restrictions, and saved with a copy of the restrictions it used. The CSV export only holds the plan with restrictions.
 - A job is `flagged` if its own check finds a route crossing a restriction, and `failed` if no plan could be made.
 - Limits are in `api/app/routers/jobs.py`: 200 stops with one or two truck types, fewer with more, because each request has 300 seconds. 100 stops took 22 s and 200 took 93 s, with one truck type.
+- Each person can start 10 jobs in 10 minutes. The limit is in the `start_job_run` database function.
 - A job is refused while a blocked road it needs is marked "Check road".
+
+## Logs
+
+The API writes one JSON line per request: route, status, time taken, user id, error code, and for jobs
+their size and timings. It never logs tokens, emails, stop names or places. If someone reports
+"Tell your admin this code", search the Vercel runtime logs for that code to find the full error.
 
 ## How blocking works
 

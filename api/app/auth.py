@@ -11,10 +11,11 @@ from functools import lru_cache
 from typing import Annotated, Any
 
 import jwt
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 
 from .database import Database, supabase_url
 from .errors import ApiError
+from .logs import note
 
 # HS256 is left out on purpose: checking it would need the project's signing secret here.
 ALGORITHMS = ["ES256", "RS256"]
@@ -58,11 +59,12 @@ def verify_token(token: str) -> dict[str, Any]:
         ) from exc
 
 
-def current_user(authorization: Annotated[str, Header()] = "") -> User:
+def current_user(request: Request, authorization: Annotated[str, Header()] = "") -> User:
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise ApiError(401, "SIGN_IN_REQUIRED", "Sign in first.")
     claims = verify_token(token)
+    note(request, user=claims["sub"])
     db = Database(token)
     profiles = db.request(
         "GET", "profiles", {"user_id": f"eq.{claims['sub']}", "select": "full_name,role"}

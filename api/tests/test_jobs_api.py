@@ -1,7 +1,13 @@
 """Running a job through the API and reading it back, against the local Supabase."""
+import json
+import logging
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from app.routers import jobs
 from app.routing.errors import RoutingError
+from fastapi.testclient import TestClient
+from local_supabase import sql
 from synthetic import ISLAND_COL, at
 
 pytestmark = pytest.mark.usefixtures("roads")
@@ -17,6 +23,11 @@ def body(truck, stops, depot=(1, 1.5), vehicles=1, **vehicle):
         "stops": [{"ref": f"S{i + 1}", "location": at(*p), "demand": 10, "service_s": 60}
                   for i, p in enumerate(stops)],
     }
+
+
+@pytest.fixture(autouse=True)
+def fresh_limit(supabase):
+    sql(supabase, "delete from job_runs")
 
 
 def block_area(admin, a, b, **extra):
@@ -140,3 +151,51 @@ def test_who_can_run_and_read_jobs(admin, people, truck):
         assert people[name].db("POST", "rpc/save_job", args).status_code in (401, 403)
     missing = "00000000-0000-4000-8000-000000000000"
     assert admin.api("GET", f"/api/jobs/{missing}").status_code == 404
+
+
+def test_job_starts_are_limited_per_person(admin, people, truck, supabase):
+    planner = people["planner"]
+    with ThreadPoolExecutor(12) as pool:  # all at once, to try to slip past the count
+        waits = list(pool.map(
+            lambda _: planner.db("POST", "rpc/start_job_run", {}).json(), range(12)))
+    assert waits.count(0) == 10
+    answer = planner.api("POST", "/api/optimize", json=body(truck, [(3, 1.5)]))
+    assert (answer.status_code, answer.json()["code"]) == (429, "TOO_MANY_JOBS")
+    assert 0 < int(answer.headers["Retry-After"]) <= 600
+    assert admin.api("POST", "/api/optimize", json=body(truck, [(3, 1.5)])).status_code == 201
+
+    # Nobody can clear or backdate their own count.
+    assert planner.db("DELETE", "job_runs", user_id=f"eq.{planner.id}").json() == []
+    assert planner.db("POST", "job_runs", {"created_at": "2020-01-01T00:00:00Z"}
+                      ).status_code == 403
+    assert people["removed"].db("POST", "rpc/start_job_run", {}).status_code == 403
+    sql(supabase, "update job_runs set created_at = now() - interval '11 minutes'")
+    assert planner.db("POST", "rpc/start_job_run", {}).json() == 0
+
+
+def test_the_log_has_sizes_and_timings_but_no_personal_details(admin, truck, caplog):
+    logger = logging.getLogger("truck_routing")
+    logger.addHandler(caplog.handler)
+    try:
+        answer = admin.api("POST", "/api/optimize", json=body(truck, [(3, 1.5)]))
+        admin.api("GET", f"/api/jobs/{answer.json()['id']}")
+    finally:
+        logger.removeHandler(caplog.handler)
+    lines = [json.loads(r.message) for r in caplog.records if r.name == "truck_routing"]
+    assert (lines[0]["stops"], lines[0]["job_status"], lines[0]["user"]) == (1, "done", admin.id)
+    assert lines[0]["request_id"] == answer.headers["X-Request-Id"]
+    assert lines[1]["path"] == "/api/jobs/{job_id}"
+    assert not any(secret in caplog.text for secret in ("@example.com", admin.token, "79.9"))
+
+
+def test_a_crash_gives_a_code_to_look_up(admin, truck, monkeypatch):
+    def crash(*_):
+        raise RuntimeError("secret detail")
+    monkeypatch.setattr(jobs, "run_job", crash)
+    from app.main import app
+    answer = TestClient(app, raise_server_exceptions=False).post(
+        "/api/optimize", json=body(truck, [(3, 1.5)]),
+        headers={"Authorization": f"Bearer {admin.token}"})
+    assert (answer.status_code, answer.json()["code"]) == (500, "SERVER_ERROR")
+    assert answer.json()["details"]["request_id"] in answer.json()["message"]
+    assert "secret detail" not in answer.text

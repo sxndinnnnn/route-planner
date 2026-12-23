@@ -5,10 +5,11 @@ import math
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from ..auth import CurrentUser, User
 from ..errors import ApiError
+from ..logs import note
 from ..routing.engine import get_engine
 from ..routing.errors import RoutingError
 from ..routing.exclusions import applies
@@ -27,8 +28,9 @@ LATEST_JOBS = 100
 
 
 @router.post("/optimize", status_code=201)
-def optimize(job: Job, user: CurrentUser) -> dict[str, Any]:
+def optimize(job: Job, user: CurrentUser, request: Request) -> dict[str, Any]:
     """Plan the job with the restrictions, and without them to compare. Then save it."""
+    note(request, stops=len(job.stops), trucks=len(job.vehicles))
     _check_size(job)
     engine = get_engine()
     types = _vehicle_types(user, job)
@@ -38,6 +40,7 @@ def optimize(job: Job, user: CurrentUser) -> dict[str, Any]:
         "restrictions_snapshot": [r.model_dump(mode="json") for r in restrictions],
         "tiles_date": engine.tiles_date,
     }
+    _start_run(user)
     try:
         result = run_job(engine, job, types, restrictions)
     except RoutingError as exc:
@@ -45,6 +48,7 @@ def optimize(job: Job, user: CurrentUser) -> dict[str, Any]:
         job_id = user.db.call("save_job", {"job": failed, "stops": [], "routes": []})
         raise RoutingError(exc.code, exc.message, **exc.details, job_id=job_id) from exc
     status = "done" if result.clean else "flagged"
+    note(request, job_status=status, restrictions=len(restrictions), timings_s=result.timings_s)
     job_id = user.db.call("save_job", {
         "job": {**record, "status": status, "summary": _summary(result)},
         "stops": _stop_rows(job, result.restricted),
@@ -105,6 +109,18 @@ def _check_size(job: Job) -> None:
             f"This job is too large to finish in time. With {types} truck type"
             f"{'' if types == 1 else 's'} it can have up to {most} stops, and never more than "
             f"{MAX_VEHICLES} trucks. Split it into smaller jobs.",
+        )
+
+
+def _start_run(user: User) -> None:
+    """Jobs keep a whole processor busy, so each person can only start so many."""
+    wait_s = user.db.call("start_job_run", {})
+    if wait_s:
+        minutes = math.ceil(wait_s / 60)
+        raise ApiError(
+            429, "TOO_MANY_JOBS",
+            "You have started many jobs in a short time. Try again in "
+            f"{minutes} minute{'' if minutes == 1 else 's'}.", retry_after_s=wait_s,
         )
 
 
