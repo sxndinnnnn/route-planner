@@ -10,7 +10,7 @@ export type PreviewState =
 const HINTS = {
   circle: "Click the centre on the map, then click again to set the size.",
   polygon: "Click each corner on the map. Click the last corner again to finish.",
-  line: "Click along the road to block. Click the last point again to finish.",
+  line: "Click along the road to block, then click the last point again to finish. To block everything inside an outline, end where you began.",
 };
 const EDIT_HINTS = {
   circle: "Drag the circle to move it. Set its size below.",
@@ -30,12 +30,13 @@ type Props = {
   draft: Draft;
   vehicleTypes: VehicleType[];
   preview: PreviewState;
+  area: Draft | null; // the same draft as an area, if its line is closed
   onChange: (change: Partial<Draft>) => void;
   onSave: () => Promise<void>;
   onCancel: () => void;
 };
 
-export function RestrictionForm({ draft, vehicleTypes, preview, onChange, onSave, onCancel }: Props) {
+export function RestrictionForm({ draft, vehicleTypes, preview, area, onChange, onSave, onCancel }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const noTypes = !draft.blocks_all_types && draft.vehicle_type_ids.length === 0;
@@ -64,9 +65,28 @@ export function RestrictionForm({ draft, vehicleTypes, preview, onChange, onSave
       <h2>{draft.id ? "Edit restriction" : `New ${draft.shape}`}</h2>
       <Notice kind="info">{(draft.geometry ? EDIT_HINTS : HINTS)[draft.shape]}</Notice>
       {draft.geometry && (
-        <button type="button" className="quiet" onClick={() => onChange({ geometry: null })}>
+        <button type="button" className="quiet" onClick={() => onChange({ geometry: null, outline: undefined, keepLine: false })}>
           Draw again
         </button>
+      )}
+      {draft.outline && (
+        <Notice kind="info">
+          Your line closes, so <strong>everything inside it is blocked</strong>, including roads that
+          cross it.{" "}
+          <button type="button" className="link" onClick={() => onChange({
+            shape: "line", geometry: draft.outline!, outline: undefined, keepLine: true,
+          })}>
+            Block only the road along the line
+          </button>
+        </Notice>
+      )}
+      {area && (
+        <div className="notice error" role="status">
+          This line closes on itself, but only the road along it is blocked, not the area inside.{" "}
+          <button type="button" className="link" onClick={() => onChange(area)}>
+            Block everything inside
+          </button>
+        </div>
       )}
       {draft.shape === "line" && draft.geometry && <PreviewNote preview={preview} />}
 
