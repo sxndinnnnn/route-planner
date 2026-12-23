@@ -1,9 +1,8 @@
 # Truck-safe routing
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
-Phases 1 to 4 are built: the routing engine, database, login, roles, truck types, drawing
-restrictions on a map, and running jobs. Phase 5 has logging and rate limits; its
-Google-style endpoint waits for sample requests.
+Planners draw restrictions on a map, upload stops, and compare the safe plan with the unrestricted
+one. There is no Google-style endpoint: other systems can call `POST /api/optimize` as a signed-in user.
 
 ## Develop
 
