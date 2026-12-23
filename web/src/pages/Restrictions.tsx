@@ -1,7 +1,9 @@
+import type { LineString } from "geojson";
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "../components";
 import { api } from "../lib/api";
 import type { Draft, LinePreview, Restriction, Shape, VehicleType } from "../lib/types";
+import { outlineOf } from "../lib/outline";
 import { useLoad } from "../lib/useLoad";
 import { RestrictionMap, type Drawn } from "../map/RestrictionMap";
 import { RestrictionForm, type PreviewState } from "./RestrictionForm";
@@ -17,6 +19,14 @@ function toDraft({ cuts: _, cuts_outdated: __, ...rest }: Restriction): Draft {
     valid_from, valid_to } = rest;
   return { id, name, reason, shape, geometry, radius_m, blocks_all_types, vehicle_type_ids, active,
     valid_from, valid_to };
+}
+
+/** A closed line as an area, or null if the draft is not one. */
+function asArea(draft: Draft): Draft | null {
+  const area = draft.shape === "line" ? outlineOf(draft.geometry) : null;
+  return area && {
+    ...draft, shape: "polygon", geometry: area, outline: draft.geometry as LineString, keepLine: false,
+  };
 }
 
 function statusOf(r: Restriction): string {
@@ -43,7 +53,12 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
   const change = useCallback(
     (part: Partial<Draft>) => setDraft((old) => old && { ...old, ...part }), [],
   );
-  const drawn = useCallback((shape: Drawn) => change(shape), [change]);
+  const drawn = useCallback((shape: Drawn) => setDraft((old) => {
+    if (!old) return old;
+    const next = { ...old, ...shape };
+    // Someone who draws around a place means everything inside it.
+    return old.keepLine ? next : asArea(next) ?? next;
+  }), []);
 
   const line = draft?.shape === "line" ? draft.geometry : null;
   useEffect(() => {
@@ -63,7 +78,7 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
   }, [line]);
 
   async function save() {
-    const { id, geometry, ...fields } = draft!;
+    const { id, geometry, outline: _, keepLine: __, ...fields } = draft!;
     const old = restrictions.find((r) => r.id === id);
     // Sending the geometry matches a line to the roads again, so only do it when needed.
     const body = old && old.geometry === geometry && !old.cuts_outdated ? fields : { ...fields, geometry };
@@ -81,7 +96,7 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
       <section className="panel" aria-label="Restrictions">
         {draft ? (
           <RestrictionForm draft={draft} vehicleTypes={types.data ?? []} preview={preview}
-            onChange={change} onSave={save} onCancel={() => setDraft(null)} />
+            area={asArea(draft)} onChange={change} onSave={save} onCancel={() => setDraft(null)} />
         ) : (
           <div className="panel-body">
             {canEdit && (

@@ -72,6 +72,36 @@ test("an admin draws, edits, switches off and deletes all three shapes", async (
   }
 });
 
+test("a line drawn as an outline blocks everything inside", async ({ page }) => {
+  await open(page, await newPerson("admin"));
+  const name = `Outline ${Date.now()}`;
+  await lookAtGrid(page);
+  await page.getByRole("button", { name: "Block a road" }).click();
+  for (const [col, row] of [[8, 9], [9, 9], [9, 10], [8, 10], [8.03, 9.03], [8.03, 9.03]]) {
+    await click(page, col!, row!);
+  }
+  await expect(page.getByText("everything inside it is blocked")).toBeVisible();
+
+  // The other way round, for a real loop road, and back.
+  await page.getByRole("button", { name: "Block only the road along the line" }).click();
+  await expect(page.getByText(/Blocks \d+ road segments/)).toBeVisible();
+  await save(page, name);
+  await expect(page.getByText(/Road, \d+ segments blocked/)).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Block everything inside" }).click();
+  const [sent] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "PATCH"), save(page, name)]);
+  expect(sent.postDataJSON()).toMatchObject({ shape: "polygon", geometry: { type: "Polygon" } });
+  await expect(page.getByText("Area · All truck types")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(name) }).click();
+  await expect(page.getByText("Area · All truck types")).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete it" }).click();
+  await expect(page.getByText(name)).toHaveCount(0);
+});
+
 test("a planner sees restrictions but no way to change them", async ({ page }) => {
   await open(page, await newPerson("planner"));
   await expect(page.getByText("Loading restrictions…")).toHaveCount(0);

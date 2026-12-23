@@ -154,3 +154,12 @@ def test_long_lists_are_read_completely(admin, monkeypatch):
     for name in "ABCDE":
         admin.api("POST", "/api/restrictions", json={"name": name, **SHAPES["circle"]})
     assert [r["name"] for r in admin.api("GET", "/api/restrictions").json()] == list("EDCBA")
+
+
+def test_a_line_can_become_an_area_and_loses_its_cuts(admin):
+    row = admin.api("POST", "/api/restrictions", json={"name": "A", **SHAPES["line"]}).json()
+    area = SHAPES["polygon"]
+    changed = admin.api("PATCH", f"/api/restrictions/{row['id']}", json=area).json()
+    assert (changed["shape"], changed["geometry"]["type"]) == ("polygon", "Polygon")
+    assert (changed["cuts"], changed["cuts_outdated"]) == ([], False)
+    assert saved(admin, row["id"]) == changed

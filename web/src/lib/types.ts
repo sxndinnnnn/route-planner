@@ -33,6 +33,11 @@ export type Restriction = RestrictionFields & {
 };
 
 /** A restriction being drawn or edited. It has no geometry until the shape is finished. */
-export type Draft = RestrictionFields & { id: string | null; geometry: Geometry | null };
+export type Draft = RestrictionFields & {
+  id: string | null;
+  geometry: Geometry | null;
+  outline?: LineString; // the closed line this area was made from
+  keepLine?: boolean; // a closed line that is really a road, such as a ring road
+};
 
 export type LinePreview = { segments: LineString[]; cuts: Polygon[]; warnings: string[] };

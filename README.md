@@ -112,5 +112,6 @@ their size and timings. It never logs tokens, emails, stop names or places. If s
 - Valhalla drops every road segment that touches an exclusion shape. Areas are used whole.
 - A line becomes one small square per road segment, so crossing roads stay open. The square sits at the midpoint, or elsewhere on the segment if a bridge or another road is too close.
 - A whole segment is blocked, junction to junction. A stop or depot anywhere on a blocked segment is refused, and the reason names the restriction.
+- A line that ends where it began is an outline, so it is saved as an area and everything inside is blocked, including crossing roads. For a real loop road, choose "Block only the road along the line".
 - A line follows one carriageway of a divided road. Draw a second line to block the other.
 - Each finished route is checked again against every restriction in force, separately from the engine.
