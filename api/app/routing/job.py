@@ -316,6 +316,21 @@ def _left_out_reason(job: Job, s: int, vehicle_indices: list[int]) -> tuple[str,
     )
 
 
+def _explain_cut_off_depot(job: Job, restricted: VariantResult, baseline: VariantResult) -> None:
+    """When no stop can be reached, but could be without restrictions, blame the depot's roads."""
+    def unreachable(plan: VariantResult) -> set[str]:
+        return {p.ref for p in plan.unassigned if p.code == "UNREACHABLE"}
+
+    lost = unreachable(restricted)
+    if len(job.stops) > 1 and len(lost) == len(job.stops) and not unreachable(baseline):
+        for problem in restricted.unassigned:
+            problem.code = "DEPOT_CUT_OFF"
+            problem.reason = (
+                "The restrictions close every way between the depot and the stops. Move the depot, "
+                "or change the restriction next to it."
+            )
+
+
 def run_job(
     engine: Engine,
     job: Job,
@@ -337,6 +352,7 @@ def run_job(
     timings: dict[str, float] = {}
     restricted = _run_variant(engine, job, types, exclusions, "restricted", timings)
     baseline = _run_variant(engine, job, types, exclusions, "baseline", timings)
+    _explain_cut_off_depot(job, restricted, baseline)
     return JobResult(
         tiles_date=engine.tiles_date,
         clean=restricted.violation_count == 0,

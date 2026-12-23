@@ -33,6 +33,10 @@ export default function NewJob() {
   );
   const problems = file ? [...file.problems, ...built!.problems] : [];
 
+  const largest = trucks.every((truck) => truck.capacity !== null)
+    ? Math.max(...trucks.map((truck) => truck.capacity!)) : null;
+  const tooHeavy = largest === null ? [] : (file?.stops ?? []).filter((stop) => stop.demand > largest);
+
   const active = useMemo(() => restrictions.data?.filter((r) => r.active) ?? [], [restrictions.data]);
   const markers = useMemo<MapMarker[]>(() => [
     ...(file?.stops ?? []).filter((stop) => stop.location.every(Number.isFinite)).map((stop) => ({
@@ -156,7 +160,7 @@ export default function NewJob() {
                     {usable.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
                   </select>
                 </label>
-                <Field label="Holds" required type="number" min={0} step={1} value={truck.capacity ?? ""}
+                <Field label="Max load" required type="number" min={0} step={1} value={truck.capacity ?? ""}
                   title="The most it can carry, in the same unit as the load column"
                   onChange={(e) => changeTruck(truck.key, {
                     capacity: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber,
@@ -167,12 +171,20 @@ export default function NewJob() {
                 )}
               </div>
             ))}
-            <p className="hint">“Holds” uses the same unit as the load column in your file.</p>
+            <p className="hint">“Max load” is the most one truck carries on the trip, in the same unit as the load column: kg, boxes or pallets.</p>
             <button type="button" className="quiet" onClick={addTruck}>Add another truck</button>
           </fieldset>
 
+          {tooHeavy.length > 0 && (
+            <Notice kind="error">
+              {tooHeavy.length === file!.stops.length
+                ? `No stop fits: every load is more than the largest truck carries (${largest}).`
+                : `${tooHeavy.length} of ${file!.stops.length} stops will be left out: their load is more than the largest truck carries (${largest}).`}{" "}
+              Raise “Max load” or split the loads in your file.
+            </Notice>
+          )}
           {error && <Notice kind="error">{error}</Notice>}
-          <button disabled={busy || !file || problems.length > 0}>
+          <button disabled={busy || !file || problems.length > 0 || tooHeavy.length === file.stops.length}>
             {busy ? "Planning routes…" : "Plan routes"}
           </button>
           {busy && <Notice kind="info">This can take a minute or two. Keep this page open.</Notice>}

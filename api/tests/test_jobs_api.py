@@ -104,6 +104,16 @@ def test_every_stop_unreachable_still_saves(admin, truck):
     assert "cannot reach" in job["stops"][0]["unassigned_reason"]
 
 
+def test_a_depot_sealed_in_by_restrictions_is_named_as_the_cause(admin, truck):
+    # The depot's own road stays open, but all three roads that lead on from it are blocked.
+    for col, row in ((0.5, 0), (0.5, 1), (0, 1.5)):
+        block_area(admin, (col - 0.1, row - 0.1), (col + 0.1, row + 0.1))
+    job = admin.api("POST", "/api/optimize", json=body(
+        truck, [(4, 4), (6, 6)], depot=(0, 0.5))).json()
+    assert job["summary"]["baseline"]["unassigned"] == []
+    assert all("Move the depot" in stop["unassigned_reason"] for stop in job["stops"])
+
+
 def test_a_failed_run_is_kept_with_its_error(admin, truck, monkeypatch):
     def fail(*_):
         raise RoutingError("ROUTING_FAILED", "Could not draw the route.")
