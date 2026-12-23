@@ -38,7 +38,7 @@ cd web && npx playwright install chromium && npm run e2e
 
 ## Set up the hosted Supabase project
 
-1. **Database:** run `supabase/migrations/20261223000000_foundation.sql` in the SQL Editor of a new, empty project. It turns on PostGIS itself. Every table stays closed until a rule in that file opens it.
+1. **Database:** run `supabase/migrations/20261223144458_foundation.sql` in the SQL Editor of a new, empty project. It turns on PostGIS itself. Every table stays closed until a rule in that file opens it.
 2. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". Set the minimum password length to 10.
 3. **Authentication > URL Configuration:** set the Site URL to the website's address. Invites always open the Site URL. Add every other address you use, ending in `/**`, to the redirect list.
 4. **Settings > JWT signing keys:** the key in use must be asymmetric (ECC or RSA). The API refuses tokens signed with the legacy shared secret.
