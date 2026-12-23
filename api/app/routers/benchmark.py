@@ -1,10 +1,12 @@
 """Phase 1 measurements. Only mounted when ENABLE_BENCHMARK=1; remove in phase 2."""
 from __future__ import annotations
 
+import os
 import random
 import resource
 import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -14,6 +16,17 @@ from ..routing.job import JobResult, run_job
 from ..routing.models import Job, Restriction, Stop, Vehicle, VehicleType
 
 router = APIRouter()
+
+
+def process_age_s() -> float:
+    """Seconds since the operating system started this process (Linux only)."""
+    ticks = int(Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19])
+    uptime = float(Path("/proc/uptime").read_text().split()[0])
+    return round(uptime - ticks / os.sysconf("SC_CLK_TCK"), 2)
+
+
+# Cold start as seen from inside: starting Python and importing every library.
+IMPORTED_AFTER_S = process_age_s()
 
 # Made-up test data around greater Colombo.
 DEPOT = (79.90, 6.95)
@@ -83,8 +96,15 @@ def benchmark(
     stops: Annotated[int, Query(ge=1, le=200)] = 100,
     restrictions: Annotated[int, Query(ge=0, le=200)] = 20,
 ) -> dict:
+    request_at_s = process_age_s()
     started = time.perf_counter()
     engine = get_engine()
     load_s = round(time.perf_counter() - started, 3)
     _, report = measure(engine, sample_job(stops), sample_restrictions(restrictions))
-    return {"engine_load_s": load_s, "tiles": engine.tiles, **report}
+    return {
+        "imported_after_s": IMPORTED_AFTER_S,
+        "process_age_at_request_s": request_at_s,
+        "engine_load_s": load_s,
+        "tiles": engine.tiles,
+        **report,
+    }
