@@ -37,8 +37,8 @@ export function Login() {
     <Card title="Sign in">
       <form onSubmit={submit}>
         {error && <Notice kind="error">{error}</Notice>}
-        <Field label="Email" name="email" type="email" autoComplete="username" />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" />
+        <Field required label="Email" name="email" type="email" autoComplete="username" />
+        <Field required label="Password" name="password" type="password" autoComplete="current-password" />
         <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <Link to="/forgot-password">Forgot your password?</Link>

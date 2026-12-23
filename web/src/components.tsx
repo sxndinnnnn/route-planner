@@ -21,7 +21,7 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
   return (
     <label className="field">
       {label}
-      <input required {...input} />
+      <input {...input} />
     </label>
   );
 }

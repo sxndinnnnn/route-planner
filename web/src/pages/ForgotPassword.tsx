@@ -35,7 +35,7 @@ export function ForgotPassword() {
       ) : (
         <form onSubmit={submit}>
           {error && <Notice kind="error">{error}</Notice>}
-          <Field label="Email" name="email" type="email" autoComplete="username" />
+          <Field required label="Email" name="email" type="email" autoComplete="username" />
           <button disabled={state === "busy"}>
             {state === "busy" ? "Sending…" : "Send reset link"}
           </button>

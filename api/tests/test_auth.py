@@ -1,5 +1,6 @@
 """Token checks with made-up signing keys. No Supabase needed."""
 import json
+import re
 import time
 
 import jwt
@@ -69,7 +70,7 @@ def test_every_route_but_health_needs_a_token():
     assert ("delete", "/api/restrictions/{restriction_id}") in routes
     open_routes = [
         (method, path) for method, path in routes
-        if client.request(method, path.replace("{restriction_id}", "x")).status_code != 401
+        if client.request(method, re.sub("{.*?}", "x", path)).status_code != 401
         and path != "/api/health"
     ]
     assert open_routes == []

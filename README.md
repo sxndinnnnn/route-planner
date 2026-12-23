@@ -1,8 +1,8 @@
 # Truck-safe routing
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
-Phases 1 and 2 are built: the routing engine, the database, login and roles. The map, truck types and
-jobs come next.
+Phases 1 to 3 are built: the routing engine, database, login, roles, truck types, and drawing
+restrictions on a map. Running jobs comes next.
 
 ## Develop
 
@@ -38,7 +38,7 @@ cd web && npx playwright install chromium && npm run e2e
 
 ## Set up the hosted Supabase project
 
-1. **Database:** run `supabase/migrations/20261223144458_foundation.sql` in the SQL Editor of a new, empty project. It turns on PostGIS itself. Every table stays closed until a rule in that file opens it.
+1. **Database:** run each file in `supabase/migrations/`, in name order, in the SQL Editor of a new, empty project. The first one turns on PostGIS itself. Every table stays closed until a rule in that file opens it.
 2. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". Set the minimum password length to 10.
 3. **Authentication > URL Configuration:** set the Site URL to the website's address. Invites always open the Site URL. Add every other address you use, ending in `/**`, to the redirect list.
 4. **Settings > JWT signing keys:** the key in use must be asymmetric (ECC or RSA). The API refuses tokens signed with the legacy shared secret.
@@ -66,7 +66,8 @@ uv run --project api python scripts/upload_tiles.py
 ```
 
 Redeploy to pick up new tiles: the api service's build command runs `scripts/fetch_tiles.py`.
-After changing road data, line restrictions need their cuts made again (phase 3).
+After new road data, blocked roads are marked "Check road" until an admin opens each one, chooses
+Edit and saves. That matches the line to the new roads.
 
 Measure a job on local tiles:
 
@@ -85,6 +86,8 @@ uv run --project api python scripts/benchmark.py --stops 100
 
 `SUPABASE_SERVICE_ROLE_KEY` is not used: the API acts as the signed-in user, so the database rules
 apply to it too.
+
+The API runs in Mumbai (`bom1` in `vercel.json`), next to the database.
 
 ## How blocking works
 

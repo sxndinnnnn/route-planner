@@ -1,13 +1,16 @@
 import type { Session } from "@supabase/supabase-js";
-import { useCallback, useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 import { Card, Notice } from "./components";
 import { api, ApiError, type Me } from "./lib/api";
 import { isConfigured, needsPassword, passwordDone, supabase } from "./lib/supabase";
 import { ForgotPassword } from "./pages/ForgotPassword";
-import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { SetPassword } from "./pages/SetPassword";
+import { TruckTypes } from "./pages/TruckTypes";
+
+// The map library is large, so it loads after sign-in.
+const Restrictions = lazy(() => import("./pages/Restrictions"));
 
 export function App() {
   return isConfigured ? (
@@ -82,15 +85,22 @@ function SignedIn() {
     <>
       <header className="bar">
         <strong>Truck-safe routing</strong>
+        <nav>
+          <NavLink to="/" end>Restrictions</NavLink>
+          <NavLink to="/truck-types">Truck types</NavLink>
+        </nav>
         <span className="who">
           {me.full_name || me.email} <span className="role">{me.role}</span>
         </span>
         <SignOut />
       </header>
-      <Routes>
-        <Route path="/" element={<Home me={me} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={<Card title="Loading…" />}>
+        <Routes>
+          <Route path="/" element={<Restrictions canEdit={me.role === "admin"} />} />
+          <Route path="/truck-types" element={<TruckTypes canEdit={me.role === "admin"} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }

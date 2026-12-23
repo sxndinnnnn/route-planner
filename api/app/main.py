@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from .auth import CurrentUser
 from .errors import ApiError
-from .routers import restrictions
+from .routers import restrictions, vehicle_types
 from .routing.engine import get_engine
 from .routing.errors import RoutingError
 
@@ -32,7 +32,8 @@ def api_error(_: Request, exc: ApiError) -> JSONResponse:
 @app.exception_handler(RequestValidationError)
 def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     problems = [
-        {"field": ".".join(str(p) for p in e["loc"][1:]), "problem": e["msg"]}
+        {"field": ".".join(str(p) for p in e["loc"][1:]),
+         "problem": e["msg"].removeprefix("Value error, ")}
         for e in exc.errors()
     ]
     return JSONResponse(
@@ -53,3 +54,4 @@ def me(user: CurrentUser) -> dict:
 
 
 app.include_router(restrictions.router)
+app.include_router(vehicle_types.router)

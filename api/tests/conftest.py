@@ -11,6 +11,7 @@ sys.path[:0] = [str(ROOT / "api"), str(ROOT / "scripts"), str(ROOT / "api" / "te
 import build_tiles  # noqa: E402
 import synthetic  # noqa: E402
 from app.routing.engine import Engine  # noqa: E402
+from local_supabase import people, supabase  # noqa: E402, F401
 
 
 @pytest.fixture(scope="session")

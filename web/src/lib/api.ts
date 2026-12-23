@@ -7,7 +7,6 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     message: string,
-    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -31,9 +30,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => null);
   if (response.ok && body !== null) return body as T;
+  const problems: { field: string; problem: string }[] = body?.details?.problems ?? [];
   throw new ApiError(
     body?.code ?? "SERVER_ERROR",
-    body?.message ?? "Something went wrong on the server. Try again.",
-    body?.details,
+    [
+      body?.message ?? "Something went wrong on the server. Try again.",
+      ...problems.map((p) => `${p.field ? `${p.field}: ` : ""}${p.problem}.`),
+    ].join(" "),
   );
 }

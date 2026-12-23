@@ -1,12 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { authAdmin, signIn } from "./people";
 
-const { API_URL, SECRET_KEY, MAILPIT_URL } = process.env as Record<string, string>;
-const admin = (path: string, body: unknown) =>
-  fetch(`${API_URL}/auth/v1/${path}`, {
-    method: "POST",
-    headers: { apikey: SECRET_KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+const { MAILPIT_URL } = process.env as Record<string, string>;
 
 async function emailLink(to: string, subject: RegExp): Promise<string> {
   let link: string | undefined;
@@ -19,12 +14,6 @@ async function emailLink(to: string, subject: RegExp): Promise<string> {
   return link!;
 }
 
-async function signIn(page: Page, email: string, password: string) {
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
 async function choosePassword(page: Page, password: string) {
   await expect(page.getByRole("heading", { name: "Choose a password" })).toBeVisible();
   await page.getByLabel("New password").fill(password);
@@ -32,11 +21,11 @@ async function choosePassword(page: Page, password: string) {
   await page.getByRole("button", { name: "Save" }).click();
 }
 
-const signedIn = (page: Page) => page.getByRole("heading", { name: "You're signed in" });
+const signedIn = (page: Page) => page.getByRole("link", { name: "Truck types" });
 
 test("an invited person sets a password, signs in and can reset it", async ({ page }) => {
   const email = `invited-${Date.now()}@example.com`;
-  expect((await admin("invite", { email, data: { full_name: "Test Planner" } })).ok).toBe(true);
+  expect((await authAdmin("invite", { email, data: { full_name: "Test Planner" } })).ok).toBe(true);
 
   const invite = await emailLink(email, /invite/i);
   await page.goto(invite);

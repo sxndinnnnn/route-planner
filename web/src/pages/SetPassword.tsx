@@ -34,9 +34,9 @@ export function SetPassword({ email, onDone }: { email: string; onDone: () => vo
         <p>For {email}. Use at least {MIN_LENGTH} characters.</p>
         {error && <Notice kind="error">{error}</Notice>}
         <input type="hidden" name="username" autoComplete="username" value={email} readOnly />
-        <Field label="New password" name="password" type="password" minLength={MIN_LENGTH}
+        <Field required label="New password" name="password" type="password" minLength={MIN_LENGTH}
           autoComplete="new-password" />
-        <Field label="Repeat password" name="repeat" type="password" minLength={MIN_LENGTH}
+        <Field required label="Repeat password" name="repeat" type="password" minLength={MIN_LENGTH}
           autoComplete="new-password" />
         <button disabled={busy}>{busy ? "Saving…" : "Save and continue"}</button>
       </form>
