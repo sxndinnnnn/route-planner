@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "api/",
+      "framework": "fastapi",
+      "entrypoint": "app/main.py",
+      "buildCommand": "python ../scripts/fetch_tiles.py",
+      "functions": {
+        "app/main.py": { "maxDuration": 300, "excludeFiles": "tests/**" }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } }
+  ]
+}
