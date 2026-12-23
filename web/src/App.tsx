@@ -4,6 +4,7 @@ import { Navigate, NavLink, Route, Routes } from "react-router";
 import { Card, Notice } from "./components";
 import { api, ApiError, type Me } from "./lib/api";
 import { isConfigured, needsPassword, passwordDone, supabase } from "./lib/supabase";
+import { Jobs } from "./pages/Jobs";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { Login } from "./pages/Login";
 import { SetPassword } from "./pages/SetPassword";
@@ -11,6 +12,8 @@ import { TruckTypes } from "./pages/TruckTypes";
 
 // The map library is large, so it loads after sign-in.
 const Restrictions = lazy(() => import("./pages/Restrictions"));
+const NewJob = lazy(() => import("./pages/NewJob"));
+const JobResult = lazy(() => import("./pages/JobResult"));
 
 export function App() {
   return isConfigured ? (
@@ -87,6 +90,7 @@ function SignedIn() {
         <strong>Truck-safe routing</strong>
         <nav>
           <NavLink to="/" end>Restrictions</NavLink>
+          <NavLink to="/jobs">Jobs</NavLink>
           <NavLink to="/truck-types">Truck types</NavLink>
         </nav>
         <span className="who">
@@ -97,6 +101,9 @@ function SignedIn() {
       <Suspense fallback={<Card title="Loading…" />}>
         <Routes>
           <Route path="/" element={<Restrictions canEdit={me.role === "admin"} />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/new" element={<NewJob />} />
+          <Route path="/jobs/:id" element={<JobResult />} />
           <Route path="/truck-types" element={<TruckTypes canEdit={me.role === "admin"} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

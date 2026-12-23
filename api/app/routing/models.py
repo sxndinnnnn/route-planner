@@ -10,7 +10,7 @@ Lon = Annotated[float, Field(ge=-180, le=180)]
 Lat = Annotated[float, Field(ge=-90, le=90)]
 LonLat = tuple[Lon, Lat]
 Window = tuple[AwareDatetime, AwareDatetime]
-UINT32_MAX = 2**32 - 1
+MAX_LOAD = 2**31 - 1  # the database column is a 32-bit integer
 
 
 class Strict(BaseModel):
@@ -29,7 +29,7 @@ class VehicleType(Strict):
 class Vehicle(Strict):
     ref: str = Field(min_length=1)
     vehicle_type_id: str
-    capacity: int = Field(ge=0, le=UINT32_MAX)
+    capacity: int = Field(ge=0, le=MAX_LOAD)
     start: LonLat
     end: LonLat
     shift: Window
@@ -38,7 +38,7 @@ class Vehicle(Strict):
 class Stop(Strict):
     ref: str = Field(min_length=1)
     location: LonLat
-    demand: int = Field(default=0, ge=0, le=UINT32_MAX)
+    demand: int = Field(default=0, ge=0, le=MAX_LOAD)
     service_s: int = Field(default=0, ge=0, le=7 * 24 * 3600)
     window: Window | None = None
 

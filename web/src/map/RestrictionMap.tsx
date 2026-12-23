@@ -1,9 +1,5 @@
-import type { Feature, FeatureCollection } from "geojson";
-import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef, useState } from "react";
+import type { Map as MapLibre, MapLayerMouseEvent } from "maplibre-gl";
+import { useEffect, useRef } from "react";
 import {
   TerraDraw,
   TerraDrawCircleMode,
@@ -14,18 +10,11 @@ import {
 } from "terra-draw";
 import type { GeoJSONStoreFeatures } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
-import { Notice } from "../components";
-import { circleFromPolygon, circlePolygon, geometryBounds } from "../lib/geo";
+import { circleFromPolygon, geometryBounds } from "../lib/geo";
 import type { Draft, Geometry, LinePreview, Restriction, Shape } from "../lib/types";
+import { addRestrictionLayers, BLOCKED, collection, restrictionFeatures, setData, shown, useBaseMap } from "./baseMap";
 
-setWorkerUrl(workerUrl);
-
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const SRI_LANKA = { center: [80.7, 7.85] as [number, number], zoom: 7 };
 const DRAW_MODE = { circle: "circle", polygon: "polygon", line: "linestring" } as const;
-const BLOCKED = "#c1261d";
-const OFF = "#66727d";
-const PICKED = "#0b5c8a";
 
 export type Drawn = { geometry: Geometry; radius_m: number | null };
 
@@ -46,14 +35,6 @@ const noCrossing: Validation = (feature, { updateType }) =>
     ? ValidateNotSelfIntersecting(feature)
     : { valid: true };
 
-const collection = (features: Feature[]): FeatureCollection => ({
-  type: "FeatureCollection",
-  features,
-});
-
-const shown = (geometry: Geometry, radiusM: number | null) =>
-  geometry.type === "Point" ? circlePolygon(geometry.coordinates, radiusM ?? 1) : geometry;
-
 function fromDrawing(shape: Shape, feature: GeoJSONStoreFeatures): Drawn {
   if (shape === "circle" && feature.geometry.type === "Polygon") {
     const { centre, radiusM } = circleFromPolygon(feature.geometry);
@@ -62,25 +43,8 @@ function fromDrawing(shape: Shape, feature: GeoJSONStoreFeatures): Drawn {
   return { geometry: feature.geometry as Geometry, radius_m: null };
 }
 
-function addLayers(map: MapLibre) {
-  for (const id of ["restrictions", "preview"]) {
-    map.addSource(id, { type: "geojson", data: collection([]) });
-  }
-  const colour = [
-    "case",
-    ["get", "selected"], PICKED,
-    ["get", "active"], BLOCKED,
-    OFF,
-  ] as unknown as string;
-  map.addLayer({
-    id: "areas", type: "fill", source: "restrictions",
-    filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "fill-color": colour, "fill-opacity": ["case", ["get", "cut"], 0.7, 0.22] },
-  });
-  map.addLayer({
-    id: "outlines", type: "line", source: "restrictions",
-    paint: { "line-color": colour, "line-width": ["case", ["get", "cut"], 1.5, 3] },
-  });
+function addPreviewLayers(map: MapLibre) {
+  map.addSource("preview", { type: "geojson", data: collection([]) });
   map.addLayer({
     id: "segments", type: "line", source: "preview",
     filter: ["==", ["geometry-type"], "LineString"],
@@ -115,85 +79,43 @@ function makeDraw(map: MapLibre): TerraDraw {
 
 export function RestrictionMap(props: Props) {
   const { restrictions, selected, draft, preview } = props;
-  const container = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState<{ map: MapLibre; draw: TerraDraw }>();
-  const [failed, setFailed] = useState(false);
   const latest = useRef(props);
   latest.current = props;
   // What the drawing tool holds now, so its own edits are not sent back to it.
   const held = useRef<Drawn | null>(null);
 
-  useEffect(() => {
-    let map: MapLibre;
-    try {
-      map = new MapLibre({
-        container: container.current!, style: STYLE_URL, ...SRI_LANKA, attributionControl: false,
-        hash: "map", // keeps the view on reload
-      });
-    } catch {
-      setFailed(true);
-      return;
-    }
-    map.addControl(new AttributionControl({ compact: false }));
-    map.addControl(new NavigationControl({ showCompass: false }));
-    map.dragRotate.disable();
-    map.touchZoomRotate.disableRotation();
-
-    let draw: TerraDraw | undefined;
-    map.on("error", () => {
-      if (!map.isStyleLoaded() && !draw) setFailed(true);
+  const { ready, view } = useBaseMap((map) => {
+    addRestrictionLayers(map);
+    addPreviewLayers(map);
+    const draw = makeDraw(map);
+    draw.start();
+    draw.on("finish", (id) => {
+      const { draft: current, onDrawn } = latest.current;
+      const feature = draw.getSnapshotFeature(id);
+      if (!current || !feature) return;
+      const drawn = fromDrawing(current.shape, feature);
+      // A circle is only moved on the map, so keep the exact radius from the form.
+      if (current.geometry) drawn.radius_m = current.radius_m;
+      held.current = drawn;
+      onDrawn(drawn);
     });
-    map.on("load", () => {
-      setFailed(false);
-      addLayers(map);
-      draw = makeDraw(map);
-      draw.start();
-      draw.on("finish", (id) => {
-        const { draft: current, onDrawn } = latest.current;
-        const feature = draw!.getSnapshotFeature(id);
-        if (!current || !feature) return;
-        const drawn = fromDrawing(current.shape, feature);
-        // A circle is only moved on the map, so keep the exact radius from the form.
-        if (current.geometry) drawn.radius_m = current.radius_m;
-        held.current = drawn;
-        onDrawn(drawn);
-      });
-      const pick = (event: MapLayerMouseEvent) => {
-        const id = event.features?.[0]?.properties.id;
-        if (id && !latest.current.draft) latest.current.onSelect(id);
-      };
-      map.on("click", ["areas", "outlines"], pick);
-      setReady({ map, draw });
+    map.on("click", ["areas", "outlines"], (event: MapLayerMouseEvent) => {
+      const id = event.features?.[0]?.properties.id;
+      if (id && !latest.current.draft) latest.current.onSelect(id);
     });
-    return () => {
-      draw?.stop();
-      map.remove();
-    };
-  }, []);
+    return { tools: draw, stop: () => draw.stop() };
+  }, "map");
 
   useEffect(() => {
     if (!ready) return;
-    const features = restrictions
-      .filter((r) => r.id !== draft?.id)
-      .flatMap((r) => {
-        const properties = { id: r.id, active: r.active, selected: r.id === selected?.id };
-        return [
-          { type: "Feature" as const, properties: { ...properties, cut: false },
-            geometry: shown(r.geometry, r.radius_m) },
-          ...r.cuts.map((geometry) => ({
-            type: "Feature" as const, properties: { ...properties, cut: true }, geometry,
-          })),
-        ];
-      });
-    ready.map.getSource<GeoJSONSource>("restrictions")!.setData(collection(features));
+    const others = restrictions.filter((r) => r.id !== draft?.id);
+    setData(ready.map, "restrictions", restrictionFeatures(others, selected?.id));
   }, [ready, restrictions, selected, draft?.id]);
 
   useEffect(() => {
     if (!ready) return;
     const shapes = preview ? [...preview.segments, ...preview.cuts] : [];
-    ready.map.getSource<GeoJSONSource>("preview")!.setData(
-      collection(shapes.map((geometry) => ({ type: "Feature", properties: {}, geometry }))),
-    );
+    setData(ready.map, "preview", shapes.map((geometry) => ({ type: "Feature", properties: {}, geometry })));
   }, [ready, preview]);
 
   // Keep the drawing tool in step with the draft.
@@ -203,7 +125,7 @@ export function RestrictionMap(props: Props) {
   const draftKey = draft ? (draft.id ?? "new") : null;
   useEffect(() => {
     if (!ready) return;
-    const { map, draw } = ready;
+    const { map, tools: draw } = ready;
     if (!shape) {
       held.current = null;
       draw.clear();
@@ -242,17 +164,5 @@ export function RestrictionMap(props: Props) {
     // Only when another restriction is picked, not whenever its data is refreshed.
   }, [ready, targetId]);
 
-  return (
-    <div className="map">
-      <div ref={container} className="canvas" data-ready={Boolean(ready)} />
-      {!ready && !failed && <p className="map-note">Loading map…</p>}
-      {failed && !ready && (
-        <div className="map-note">
-          <Notice kind="error">
-            The map could not load. Check your connection and reload the page.
-          </Notice>
-        </div>
-      )}
-    </div>
-  );
+  return view;
 }

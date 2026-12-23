@@ -27,7 +27,7 @@ h1 { margin: 0 0 1rem; font-size: 1.4rem; line-height: 1.25; }
 form { display: grid; gap: 1rem; margin-bottom: 1.25rem; }
 form p { margin: 0; }
 .field { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
-input {
+input:not([type="radio"], [type="checkbox"]) {
   font: inherit;
   padding: 0.55rem 0.7rem;
   border: 1px solid #7d8a96;
@@ -115,3 +115,37 @@ thead th { font-size: 0.85rem; color: var(--muted); }
   .panel { border-right: 0; border-bottom: 1px solid var(--line); }
   .bar { flex-wrap: wrap; gap: 0.5rem 1rem; }
 }
+
+.title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.title-row h1, .panel h1 { margin: 0; }
+a.button { padding: 0.6rem 1rem; font-weight: 600; color: #fff; background: var(--accent); border-radius: 5px; text-decoration: none; }
+.bad { color: var(--danger); font-weight: 600; }
+.hint { font-size: 0.9rem; color: var(--muted); }
+.panel-body > * { min-width: 0; }
+.panel-body > fieldset { gap: 0.75rem; }
+.panel-body .notice ul { margin: 0.4rem 0 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
+button.link.start { justify-self: start; }
+input:not([type="radio"], [type="checkbox"]), select { width: 100%; min-width: 0; }
+select { font: inherit; padding: 0.55rem 0.4rem; border: 1px solid #7d8a96; border-radius: 5px; background: #fff; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.truck { display: grid; grid-template-columns: 1.2fr 1.3fr 0.8fr auto; gap: 0.5rem; align-items: end; }
+.truck button { padding: 0.55rem 0.7rem; }
+.split.wide { grid-template-columns: 27rem 1fr; }
+.compare { font-size: 0.9rem; border: 0; }
+.compare th, .compare td { padding: 0.4rem 0.3rem; }
+.compare :is(th, td):first-child { padding-left: 0; }
+.switch { grid-template-columns: auto auto 1fr; gap: 0 1.25rem; }
+details ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+summary { cursor: pointer; font-weight: 600; }
+.swatch { display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.5rem; border-radius: 3px; vertical-align: -0.1rem; }
+.visits { margin: 0; padding: 0 1rem 0.9rem 2.6rem; }
+.visits li { border: 0; padding: 0.15rem 0; }
+.visits li span { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.marker { display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.2rem; font-size: 0.75rem; font-weight: 700; color: #fff; background: #44505b; border: 2px solid #fff; border-radius: 1rem; box-shadow: 0 1px 3px #0006; }
+.marker.stop:empty { min-width: 0.9rem; width: 0.9rem; height: 0.9rem; padding: 0; }
+.marker.depot { background: #17212b; border-radius: 4px; z-index: 1; }
+.marker.left-out { color: var(--danger); background: #fff; border-color: var(--danger); }
+.marker.crossing { background: #c1261d; border-radius: 4px; z-index: 2; }
+
+@media (max-width: 50rem) { .split.wide { grid-template-columns: 1fr; } }

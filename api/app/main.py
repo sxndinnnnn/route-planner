@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from .auth import CurrentUser
 from .errors import ApiError
-from .routers import restrictions, vehicle_types
+from .routers import jobs, restrictions, vehicle_types
 from .routing.engine import get_engine
 from .routing.errors import RoutingError
 
@@ -53,5 +53,6 @@ def me(user: CurrentUser) -> dict:
     return {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role}
 
 
+app.include_router(jobs.router)
 app.include_router(restrictions.router)
 app.include_router(vehicle_types.router)

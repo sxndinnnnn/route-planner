@@ -3,9 +3,9 @@ import uuid
 
 import pytest
 from app.routing.engine import get_engine
+from local_supabase import TRUCK
 from synthetic import OSM_DATE, at
 
-TRUCK = {"height_m": 3.8, "width_m": 2.5, "length_m": 9, "weight_t": 15}
 LINE = {"type": "LineString", "coordinates": [at(1, 4), at(4, 4)]}  # three blocks of row 4
 SHAPES = {
     "circle": {"shape": "circle", "radius_m": 120,
@@ -16,24 +16,7 @@ SHAPES = {
 }
 
 
-@pytest.fixture(autouse=True)
-def roads(tile_path, monkeypatch):
-    monkeypatch.setenv("VALHALLA_TILE_PATH", str(tile_path))
-    get_engine.cache_clear()
-    yield
-    get_engine.cache_clear()
-
-
-@pytest.fixture
-def admin(people):
-    yield people["admin"]
-    for row in people["admin"].api("GET", "/api/restrictions").json():
-        people["admin"].api("DELETE", f"/api/restrictions/{row['id']}")
-
-
-@pytest.fixture
-def truck(admin):
-    return admin.api("POST", "/api/vehicle-types", json={**TRUCK, "name": uuid.uuid4().hex}).json()
+pytestmark = pytest.mark.usefixtures("roads")
 
 
 def saved(admin, restriction_id):

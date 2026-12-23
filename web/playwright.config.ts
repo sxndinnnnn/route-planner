@@ -22,6 +22,7 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   use: {
+    actionTimeout: 10_000,
     baseURL: "http://127.0.0.1:5173",
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },

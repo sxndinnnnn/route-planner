@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSWORD = "correct-horse-battery"
+TRUCK = {"height_m": 3.8, "width_m": 2.5, "length_m": 9, "weight_t": 15}
 
 
 @dataclass
@@ -86,5 +87,6 @@ def people(supabase):
     yield made
     for person in made.values():
         if person.id:
+            sql(supabase, f"delete from jobs where created_by='{person.id}'")
             sql(supabase, f"delete from restrictions where created_by='{person.id}'")
             httpx.delete(f"{url}/auth/v1/admin/users/{person.id}", headers={"apikey": secret})

@@ -114,10 +114,14 @@ def _make_cuts(new: RestrictionInput) -> tuple[list[dict[str, Any]], str | None]
     return [], None
 
 
-@router.get("")
-def list_restrictions(user: CurrentUser) -> list[dict[str, Any]]:
+def all_restrictions(user: User) -> list[dict[str, Any]]:
     rows = user.db.select_all("restrictions", {"select": COLUMNS, "order": "created_at.desc,id"})
     return [_from_row(row) for row in rows]
+
+
+@router.get("")
+def list_restrictions(user: CurrentUser) -> list[dict[str, Any]]:
+    return all_restrictions(user)
 
 
 @router.post("", status_code=201)

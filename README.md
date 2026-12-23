@@ -1,8 +1,8 @@
 # Truck-safe routing
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
-Phases 1 to 3 are built: the routing engine, database, login, roles, truck types, and drawing
-restrictions on a map. Running jobs comes next.
+Phases 1 to 4 are built: the routing engine, database, login, roles, truck types, drawing
+restrictions on a map, and running jobs. The Google-style endpoint comes next.
 
 ## Develop
 
@@ -26,7 +26,8 @@ cd web && npm install && npm run dev
 Local emails, such as invites, land at <http://127.0.0.1:54324>.
 
 Tests build their own small road network. The role tests are skipped unless Supabase is running;
-`REQUIRE_SUPABASE=1` makes that a failure instead.
+`REQUIRE_SUPABASE=1` makes that a failure instead. Run the two suites one after the other: they
+share the local database.
 
 ```bash
 cd api && REQUIRE_SUPABASE=1 uv run pytest
@@ -88,6 +89,15 @@ uv run --project api python scripts/benchmark.py --stops 100
 apply to it too.
 
 The API runs in Mumbai (`bom1` in `vercel.json`), next to the database.
+
+## Jobs
+
+- Upload stops as CSV (the New job page has a template) or as JSON in the format of `POST /api/optimize`. Only the stops are read from a JSON file.
+- CSV times are Sri Lanka time on the job's date. If the shift ends at or before its start time, it runs into the next day.
+- Each job is planned twice, with and without the restrictions, and saved with a copy of the restrictions it used. The CSV export only holds the plan with restrictions.
+- A job is `flagged` if its own check finds a route crossing a restriction, and `failed` if no plan could be made.
+- Limits are in `api/app/routers/jobs.py`: 200 stops with one or two truck types, fewer with more, because each request has 300 seconds. 100 stops took 22 s and 200 took 93 s, with one truck type.
+- A job is refused while a blocked road it needs is marked "Check road".
 
 ## How blocking works
 
