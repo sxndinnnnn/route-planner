@@ -11,3 +11,5 @@ dist/
 /api/data/
 *.osm.pbf
 *.tar
+test-results/
+playwright-report/

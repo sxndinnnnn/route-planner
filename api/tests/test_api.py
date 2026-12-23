@@ -21,5 +21,3 @@ def test_health_without_road_data(tmp_path, monkeypatch):
     assert response.json()["code"] == "ROAD_DATA_MISSING"
 
 
-def test_benchmark_is_off_by_default():
-    assert TestClient(app).get("/api/benchmark").status_code == 404

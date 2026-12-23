@@ -4,8 +4,10 @@ version = "0.1.0"
 requires-python = "==3.12.*"
 dependencies = [
   "fastapi>=0.168",
+  "httpx>=0.28",
   "numpy>=2.5",
   "pydantic>=2.14",
+  "pyjwt[crypto]>=2.15",
   "pyproj>=3.8",
   "pyvalhalla==3.9.3",
   "pyvroom==1.15.2",

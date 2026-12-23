@@ -1,0 +1,34 @@
+{
+  // Local development and tests only: `npx supabase start`. The hosted project is
+  // set up in the Supabase dashboard, as described in README.md.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "route-planner",
+  "api": {
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+  // Catches every email, so invites can be read at http://127.0.0.1:54324
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "auth": {
+    "site_url": "http://127.0.0.1:5173",
+    "additional_redirect_urls": ["http://127.0.0.1:5173/**"],
+    // People are invited. Nobody can sign themselves up.
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 10,
+    "rate_limit": { "email_sent": 1000, "sign_in_sign_ups": 1000, "token_refresh": 1000 },
+    "email": { "enable_confirmations": true, "secure_password_change": true, "max_frequency": "1s" }
+  }
+}

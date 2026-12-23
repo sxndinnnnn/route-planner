@@ -1,15 +1,57 @@
 # Truck-safe routing
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
-Phase 1 (routing proof) is built: there is no login, database or website yet.
+Phases 1 and 2 are built: the routing engine, the database, login and roles. The map, truck types and
+jobs come next.
 
 ## Develop
 
-Needs [uv](https://docs.astral.sh/uv/). Tests build their own small road network, so no download is needed.
+Needs [uv](https://docs.astral.sh/uv/), Node 22 and Docker. This starts a local Supabase with the
+migrations applied, and prints its URL and keys:
 
 ```bash
-cd api && uv sync && uv run pytest
+npx supabase start
 ```
+
+Copy `.env.example` to `.env.local` and fill in `API_URL` and `PUBLISHABLE_KEY` from that output. Then start the API and the website, each in its own terminal:
+
+```bash
+cd api && uv run --env-file ../.env.local uvicorn app.main:app --port 8000
+```
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Local emails, such as invites, land at <http://127.0.0.1:54324>.
+
+Tests build their own small road network. The role tests are skipped unless Supabase is running;
+`REQUIRE_SUPABASE=1` makes that a failure instead.
+
+```bash
+cd api && REQUIRE_SUPABASE=1 uv run pytest
+```
+
+```bash
+cd web && npx playwright install chromium && npm run e2e
+```
+
+## Set up the hosted Supabase project
+
+1. **Database:** run `supabase/migrations/20261223000000_foundation.sql` in the SQL Editor of a new, empty project. It turns on PostGIS itself. Every table stays closed until a rule in that file opens it.
+2. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". Set the minimum password length to 10.
+3. **Authentication > URL Configuration:** set the Site URL to the website's address. Invites always open the Site URL. Add every other address you use, ending in `/**`, to the redirect list.
+4. **Settings > JWT signing keys:** the key in use must be asymmetric (ECC or RSA). The API refuses tokens signed with the legacy shared secret.
+5. **Email:** without your own SMTP server, Supabase only emails members of your Supabase team, and only a few an hour. Set one up under Authentication before inviting planners.
+6. **First admin:** invite yourself under Authentication > Users, then run this in the SQL Editor:
+
+```sql
+update public.profiles set role = 'admin'
+where user_id = (select id from auth.users where email = 'you@example.com');
+```
+
+Everyone starts as a planner. Admins can change anyone's role except their own, so one admin always
+remains. To remove someone, delete them under Authentication > Users.
 
 ## Road data
 
@@ -38,7 +80,11 @@ uv run --project api python scripts/benchmark.py --stops 100
 |---|---|---|
 | `BLOB_READ_WRITE_TOKEN` | from a **private** Blob store | the build downloads the tiles |
 | `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` | libraries alone are about 430 MB of the 500 MB limit |
-| `ENABLE_BENCHMARK` | `1`, previews only | turns on `GET /api/benchmark`, which has no login; remove after phase 1 |
+| `SUPABASE_URL`, `VITE_SUPABASE_URL` | the project URL, twice | the API and the website each read their own |
+| `SUPABASE_ANON_KEY`, `VITE_SUPABASE_ANON_KEY` | the **publishable** key, twice | safe in a browser; the database rules do the protecting |
+
+`SUPABASE_SERVICE_ROLE_KEY` is not used: the API acts as the signed-in user, so the database rules
+apply to it too.
 
 ## How blocking works
 

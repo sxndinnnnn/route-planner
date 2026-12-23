@@ -1,17 +1,41 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
+    "web": {
+      "root": "web/",
+      "framework": "vite",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
+    },
     "api": {
       "root": "api/",
       "framework": "fastapi",
       "entrypoint": "app/main.py",
       "buildCommand": "python ../scripts/fetch_tiles.py",
       "functions": {
-        "app/main.py": { "maxDuration": 300, "excludeFiles": "tests/**" }
+        "app/main.py": {
+          "maxDuration": 300,
+          "excludeFiles": "tests/**"
+        }
       }
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }
