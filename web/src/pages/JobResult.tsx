@@ -94,6 +94,8 @@ function Result({ job, summary }: { job: JobDetail; summary: NonNullable<JobDeta
               Do not use the plan with restrictions as it is: it crosses one {times(safe.violation_count)}. Look
               for the “!” marks on the map.
             </Notice>
+          ) : safe.unassigned.length === total ? (
+            <Notice kind="error">No routes could be planned. The reasons are below.</Notice>
           ) : (
             <Notice kind="info">
               Checked: the plan with restrictions crosses none of the {job.restrictions_snapshot.length} in force.

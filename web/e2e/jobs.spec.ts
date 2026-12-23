@@ -50,7 +50,12 @@ test("sign in, block an area, run a job, see the result", async ({ page }) => {
   await page.getByLabel("Latitude").fill(String(at(5, 2)[1]));
   await page.getByLabel("Longitude").fill(String(at(5, 2)[0]));
   await page.getByRole("combobox", { name: "Type" }).selectOption({ label: `Tipper ${run}` });
-  await page.getByLabel("Holds").fill("100");
+  await page.getByLabel("Max load").fill("7");
+  await expect(page.getByText("1 of 2 stops will be left out")).toBeVisible();
+  await page.getByLabel("Max load").fill("1");
+  await expect(page.getByText("No stop fits")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Plan routes" })).toBeDisabled();
+  await page.getByLabel("Max load").fill("100");
   await page.getByRole("button", { name: "Plan routes" }).click();
 
   await expect(page.getByText(/the plan with restrictions crosses none of the \d+ in force/)).toBeVisible();
