@@ -1,3 +1,4 @@
+import { Plus, Upload, X } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Field, Notice } from "../components";
@@ -79,14 +80,20 @@ export default function NewJob() {
   }
 
   return (
-    <div className="split">
+    <div className="split wide">
+      <div className="stage">
+        <PlanMap restrictions={active} markers={markers} fitKey={String(file?.loaded)}
+          onPick={([x, y]) => { setLon(String(x)); setLat(String(y)); }} />
+      </div>
       <section className="panel" aria-label="New job">
         <form onSubmit={submit} className="panel-body">
           <h1>New job</h1>
           <fieldset>
             <legend>1. Stops</legend>
-            <label className="field">
-              CSV or JSON file
+            <label className="drop">
+              <Upload size={26} aria-hidden="true" />
+              <strong>CSV or JSON file</strong>
+              <span>Drop it here, or click to choose</span>
               <input type="file" accept=".csv,.json,text/csv,application/json"
                 // Lets the same file be chosen again after it is corrected.
                 onClick={(e) => (e.currentTarget.value = "")}
@@ -167,12 +174,12 @@ export default function NewJob() {
                   })} />
                 {trucks.length > 1 && (
                   <button type="button" className="quiet" aria-label={`Remove ${truck.ref}`}
-                    onClick={() => setTrucks((old) => old.filter((t) => t.key !== truck.key))}>×</button>
+                    onClick={() => setTrucks((old) => old.filter((t) => t.key !== truck.key))}><X size={18} aria-hidden="true" /></button>
                 )}
               </div>
             ))}
             <p className="hint">“Max load” is the most one truck carries on the trip, in the same unit as the load column: kg, boxes or pallets.</p>
-            <button type="button" className="quiet" onClick={addTruck}>Add another truck</button>
+            <button type="button" className="quiet" onClick={addTruck}><Plus size={18} aria-hidden="true" /> Add another truck</button>
           </fieldset>
 
           {tooHeavy.length > 0 && (
@@ -190,8 +197,6 @@ export default function NewJob() {
           {busy && <Notice kind="info">This can take a minute or two. Keep this page open.</Notice>}
         </form>
       </section>
-      <PlanMap restrictions={active} markers={markers} fitKey={String(file?.loaded)}
-        onPick={([x, y]) => { setLon(String(x)); setLat(String(y)); }} />
     </div>
   );
 }

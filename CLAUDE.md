@@ -1,4 +1,4 @@
-# Truck-safe routing app
+# Route Planner
 
 Working rules, goal and stack, copied from sections 0-2 of the build spec.
 

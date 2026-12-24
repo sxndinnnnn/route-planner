@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, Notice } from "../components";
 import { api } from "../lib/api";
 import type { VehicleType } from "../lib/types";
 import { useLoad } from "../lib/useLoad";
+import { TruckDrawing } from "../TruckDrawing";
 
 const SIZES = [
   { key: "height_m", label: "Height (m)", max: 10 },
@@ -17,7 +19,12 @@ export function TruckTypes({ canEdit }: { canEdit: boolean }) {
 
   return (
     <main className="page">
-      <h1>Truck types</h1>
+      <div className="title-row">
+        <h1>Truck types</h1>
+        {canEdit && data && (
+          <button onClick={() => setEditing("new")}><Plus size={18} aria-hidden="true" /> Add truck type</button>
+        )}
+      </div>
       <p>Routes avoid roads that are too low, narrow, short or weak for each type, where the road data says so.</p>
       {error && (
         <Notice kind="error">
@@ -25,13 +32,14 @@ export function TruckTypes({ canEdit }: { canEdit: boolean }) {
         </Notice>
       )}
       {!data && !error && <p>Loading truck types…</p>}
-      {data?.length === 0 && <p>No truck types yet.{canEdit && " Add the first one below."}</p>}
+      {data?.length === 0 && <p>No truck types yet.{canEdit && " Add the first one."}</p>}
       {data && data.length > 0 && (
         <div className="scroll">
           <table>
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Drawn to scale</th>
                 {SIZES.map((s) => <th key={s.key} className="number">{s.label}</th>)}
                 <th>Status</th>
                 {canEdit && <th><span className="hidden">Actions</span></th>}
@@ -41,8 +49,9 @@ export function TruckTypes({ canEdit }: { canEdit: boolean }) {
               {data.map((type) => (
                 <tr key={type.id}>
                   <th scope="row">{type.name}</th>
+                  <td><TruckDrawing height={type.height_m} length={type.length_m} /></td>
                   {SIZES.map((s) => <td key={s.key} className="number">{type[s.key]}</td>)}
-                  <td>{type.active ? "In use" : "Off"}</td>
+                  <td><span className={`chip ${type.active ? "good" : ""}`}>{type.active ? "In use" : "Off"}</span></td>
                   {canEdit && (
                     <td>
                       <button className="quiet" aria-label={`Edit ${type.name}`}
@@ -54,9 +63,6 @@ export function TruckTypes({ canEdit }: { canEdit: boolean }) {
             </tbody>
           </table>
         </div>
-      )}
-      {canEdit && data && !editing && (
-        <button onClick={() => setEditing("new")}>Add truck type</button>
       )}
       {editing && (
         <TypeForm key={editing === "new" ? "new" : editing.id}
@@ -72,6 +78,10 @@ type FormProps = { type: VehicleType | null; onClose: () => void; onSaved: () =>
 function TypeForm({ type, onClose, onSaved }: FormProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!dialog.current!.open) dialog.current!.showModal();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,23 +106,25 @@ function TypeForm({ type, onClose, onSaved }: FormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="type-form">
-      <h2>{type ? `Edit ${type.name}` : "New truck type"}</h2>
-      <Field label="Name" name="name" required maxLength={200} defaultValue={type?.name} autoFocus />
-      <div className="sizes">
-        {SIZES.map((s) => (
-          <Field key={s.key} label={s.label} name={s.key} required type="number" min={0.01} step={0.01}
-            max={s.max} defaultValue={type?.[s.key]} />
-        ))}
-      </div>
-      <label>
-        <input type="checkbox" name="active" defaultChecked={type?.active ?? true} /> In use
-      </label>
-      {error && <Notice kind="error">{error}</Notice>}
-      <div className="actions">
-        <button disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-        <button type="button" className="quiet" disabled={busy} onClick={onClose}>Cancel</button>
-      </div>
-    </form>
+    <dialog ref={dialog} onClose={onClose} aria-labelledby="type-title">
+      <form onSubmit={submit}>
+        <h2 id="type-title">{type ? `Edit ${type.name}` : "New truck type"}</h2>
+        <Field label="Name" name="name" required maxLength={200} defaultValue={type?.name} autoFocus />
+        <div className="sizes">
+          {SIZES.map((s) => (
+            <Field key={s.key} label={s.label} name={s.key} required type="number" min={0.01} step={0.01}
+              max={s.max} defaultValue={type?.[s.key]} />
+          ))}
+        </div>
+        <label>
+          <input type="checkbox" name="active" defaultChecked={type?.active ?? true} /> In use
+        </label>
+        {error && <Notice kind="error">{error}</Notice>}
+        <div className="actions">
+          <button disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+          <button type="button" className="quiet" disabled={busy} onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </dialog>
   );
 }

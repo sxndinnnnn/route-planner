@@ -12,7 +12,7 @@ from .routers import jobs, restrictions, vehicle_types
 from .routing.engine import get_engine
 from .routing.errors import RoutingError
 
-app = FastAPI(title="Truck-safe routing", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Route Planner", docs_url=None, redoc_url=None, openapi_url=None)
 logs.set_up()
 app.middleware("http")(logs.log_request)
 

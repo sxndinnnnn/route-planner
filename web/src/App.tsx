@@ -1,11 +1,15 @@
 import type { Session } from "@supabase/supabase-js";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router";
-import { Card, Notice } from "./components";
+import { ClipboardList, LogOut, Truck, TriangleAlert } from "lucide-react";
+import { motion } from "motion/react";
+import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
+import { Card, Loading, Logo, Notice, ThemeSwitch } from "./components";
 import { api, ApiError, type Me } from "./lib/api";
-import { isConfigured, needsPassword, passwordDone, supabase } from "./lib/supabase";
+import { isConfigured, linkFailed, needsPassword, passwordDone, supabase } from "./lib/supabase";
+import { AuthLayout } from "./pages/AuthLayout";
 import { Jobs } from "./pages/Jobs";
 import { ForgotPassword } from "./pages/ForgotPassword";
+import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { SetPassword } from "./pages/SetPassword";
 import { TruckTypes } from "./pages/TruckTypes";
@@ -14,6 +18,12 @@ import { TruckTypes } from "./pages/TruckTypes";
 const Restrictions = lazy(() => import("./pages/Restrictions"));
 const NewJob = lazy(() => import("./pages/NewJob"));
 const JobResult = lazy(() => import("./pages/JobResult"));
+
+const PAGES = [
+  { to: "/", name: "Restrictions", Icon: TriangleAlert },
+  { to: "/jobs", name: "Jobs", Icon: ClipboardList },
+  { to: "/truck-types", name: "Truck types", Icon: Truck },
+];
 
 export function App() {
   return isConfigured ? (
@@ -29,6 +39,7 @@ export function App() {
 }
 
 function Main() {
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>();
   const [choosePassword, setChoosePassword] = useState(needsPassword);
 
@@ -37,25 +48,35 @@ function Main() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <Card title="Loading…" />;
+  // Used-up email links open the home page's address. The sign-in page explains them.
+  useEffect(() => {
+    if (linkFailed) navigate("/login", { replace: true });
+  }, []);
+
+  if (session === undefined) return <Loading />;
   if (!session) {
     return (
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/" element={<Landing />} />
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+        </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
   }
   if (choosePassword) {
     return (
-      <SetPassword
-        email={session.user.email ?? ""}
-        onDone={() => {
-          passwordDone();
-          setChoosePassword(false);
-        }}
-      />
+      <AuthLayout>
+        <SetPassword
+          email={session.user.email ?? ""}
+          onDone={() => {
+            passwordDone();
+            setChoosePassword(false);
+          }}
+        />
+      </AuthLayout>
     );
   }
   // The key drops one person's data when another signs in.
@@ -83,39 +104,60 @@ function SignedIn() {
       </Card>
     );
   }
-  if (!me) return <Card title="Loading…" />;
+  if (!me) return <Loading />;
   return (
-    <>
-      <header className="bar">
-        <strong>Truck-safe routing</strong>
-        <nav>
-          <NavLink to="/" end>Restrictions</NavLink>
-          <NavLink to="/jobs">Jobs</NavLink>
-          <NavLink to="/truck-types">Truck types</NavLink>
+    <div className="app">
+      <header className="side">
+        <Logo />
+        <nav aria-label="Main">
+          {PAGES.map(({ to, name, Icon }) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.i className="pill" layoutId="pill" transition={{ type: "spring", bounce: 0.15, duration: 0.45 }} />
+                  )}
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{name}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
         </nav>
-        <span className="who">
-          {me.full_name || me.email} <span className="role">{me.role}</span>
-        </span>
-        <SignOut />
+        <div className="who">
+          <span className="person">{me.full_name || me.email}</span>
+          <span className="role">{me.role}</span>
+        </div>
+        <div className="side-end">
+          <SignOut />
+          <ThemeSwitch />
+        </div>
       </header>
-      <Suspense fallback={<Card title="Loading…" />}>
-        <Routes>
-          <Route path="/" element={<Restrictions canEdit={me.role === "admin"} />} />
-          <Route path="/jobs" element={<Jobs />} />
-          <Route path="/jobs/new" element={<NewJob />} />
-          <Route path="/jobs/:id" element={<JobResult />} />
-          <Route path="/truck-types" element={<TruckTypes canEdit={me.role === "admin"} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    </>
+      <div className="content">
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Restrictions canEdit={me.role === "admin"} />} />
+            <Route path="/jobs" element={<Jobs />} />
+            <Route path="/jobs/new" element={<NewJob />} />
+            <Route path="/jobs/:id" element={<JobResult />} />
+            <Route path="/truck-types" element={<TruckTypes canEdit={me.role === "admin"} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </div>
+    </div>
   );
 }
 
 function SignOut() {
+  const navigate = useNavigate();
+  async function signOut() {
+    await supabase.auth.signOut({ scope: "local" });
+    navigate("/login");
+  }
   return (
-    <button className="quiet" onClick={() => supabase.auth.signOut({ scope: "local" })}>
-      Sign out
+    <button className="quiet" onClick={signOut}>
+      <LogOut size={18} aria-hidden="true" /> Sign out
     </button>
   );
 }

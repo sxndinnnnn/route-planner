@@ -60,7 +60,9 @@ test("sign in, block an area, run a job, see the result", async ({ page }) => {
 
   await expect(page.getByText(/the plan with restrictions crosses none of the \d+ in force/)).toBeVisible();
   await expect(page.getByText(`Shop B: Inside restricted area: Market ${run}.`)).toBeVisible();
-  await expect(page.getByRole("row", { name: /Stops planned 1 of 2 2 of 2 −1/ })).toBeVisible();
+  const planned = page.getByRole("group", { name: "Stops planned" });
+  await expect(planned).toContainText("1 of 2");
+  await expect(planned).toContainText("2 of 2 without (−1)");
   await page.getByRole("button", { name: /Truck 1 1 stop/ }).click();
   await expect(page.locator(".visits")).toContainText("Shop A09:30");
   await expect(page.locator(".marker.crossing")).toHaveCount(0);

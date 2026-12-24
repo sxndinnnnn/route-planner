@@ -5,7 +5,7 @@ import { PASSWORD, signIn } from "./people";
 export const at = (col: number, row: number) => [79.9 + col * 0.004526, 6.9 + row * 0.004521] as const;
 
 // A blank map, so the test needs no internet.
-const STYLE = {
+export const STYLE = {
   version: 8,
   sources: {},
   layers: [{ id: "background", type: "background", paint: { "background-color": "#eee" } }],
@@ -43,7 +43,7 @@ export async function drag(page: Page, from: [number, number], to: [number, numb
 
 export async function open(page: Page, email: string) {
   await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: STYLE }));
-  await page.goto("/");
+  await page.goto("/login");
   await signIn(page, email, PASSWORD);
   await expect(page.locator('.canvas[data-ready="true"]')).toBeVisible();
 }

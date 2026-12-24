@@ -1,4 +1,4 @@
-# Truck-safe routing
+# Route Planner
 
 Plans truck routes in Sri Lanka that avoid roads and areas your planners block.
 Planners draw restrictions on a map, upload stops, and compare the safe plan with the unrestricted

@@ -8,8 +8,11 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
+    "motion": "^15.0.3",
     "papaparse": "^5.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -18,6 +21,7 @@
     "terra-draw-maplibre-gl-adapter": "^1.5.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.3",

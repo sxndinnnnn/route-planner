@@ -24,6 +24,8 @@ test("an admin draws, edits, switches off and deletes all three shapes", async (
   await save(page, `Road ${run}`);
   await expect(page.getByText("Road, 3 segments blocked")).toBeVisible();
   await page.getByRole("button", { name: "Edit" }).click();
+  // Changing the theme swaps the street map; the drawing must survive it.
+  await page.getByRole("button", { name: "Use the dark theme" }).click();
   await drag(page, [5, 4], [4, 4]);
   await expect(page.getByText("Blocks 2 road segments")).toBeVisible();
   await save(page, `Road ${run}`);

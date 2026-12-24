@@ -12,7 +12,7 @@ import type { GeoJSONStoreFeatures } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
 import { circleFromPolygon, geometryBounds } from "../lib/geo";
 import type { Draft, Geometry, LinePreview, Restriction, Shape } from "../lib/types";
-import { addRestrictionLayers, BLOCKED, collection, restrictionFeatures, setData, shown, useBaseMap } from "./baseMap";
+import { addRestrictionLayers, collection, restrictionFeatures, setData, shown, useBaseMap } from "./baseMap";
 
 const DRAW_MODE = { circle: "circle", polygon: "polygon", line: "linestring" } as const;
 
@@ -49,12 +49,12 @@ function addPreviewLayers(map: MapLibre) {
     id: "segments", type: "line", source: "preview",
     filter: ["==", ["geometry-type"], "LineString"],
     layout: { "line-cap": "round" },
-    paint: { "line-color": BLOCKED, "line-width": 9, "line-opacity": 0.4 },
+    paint: { "line-width": 9, "line-opacity": 0.4 },
   });
   map.addLayer({
     id: "cuts", type: "line", source: "preview",
     filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "line-color": BLOCKED, "line-width": 5 },
+    paint: { "line-width": 5 },
   });
 }
 

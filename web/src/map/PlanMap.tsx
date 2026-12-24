@@ -33,7 +33,7 @@ export function PlanMap({ restrictions, routes = NO_ROUTES, markers, highlighted
     map.addSource("routes", { type: "geojson", data: collection([]) });
     const layout = { "line-join": "round", "line-cap": "round" } as const;
     map.addLayer({ id: "route-edges", type: "line", source: "routes", layout,
-      paint: { "line-color": "#fff", "line-width": 7, "line-opacity": ["get", "opacity"] } });
+      paint: { "line-width": 7, "line-opacity": ["get", "opacity"] } });
     map.addLayer({ id: "routes", type: "line", source: "routes", layout,
       paint: { "line-color": ["get", "colour"], "line-width": 4, "line-opacity": ["get", "opacity"] } });
     map.on("click", (event) => {
@@ -63,8 +63,8 @@ export function PlanMap({ restrictions, routes = NO_ROUTES, markers, highlighted
       element.textContent = marker.label;
       element.title = marker.title;
       if (marker.colour) element.style.background = marker.colour;
-      if (highlighted && marker.ref && marker.ref !== highlighted) element.style.opacity = "0.25";
-      return new Marker({ element }).setLngLat(marker.location as [number, number]).addTo(ready.map);
+      const faded = highlighted && marker.ref && marker.ref !== highlighted;
+      return new Marker({ element, opacity: faded ? "0.3" : "1" }).setLngLat(marker.location as [number, number]).addTo(ready.map);
     });
     return () => placed.forEach((marker) => marker.remove());
   }, [ready, markers, highlighted]);

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Card, Field, Notice } from "../components";
+import { Field, Notice } from "../components";
 import { linkFailed, supabase } from "../lib/supabase";
+import { AuthForm } from "./AuthLayout";
 
 export function Login() {
   const [error, setError] = useState(
@@ -34,7 +35,7 @@ export function Login() {
   }
 
   return (
-    <Card title="Sign in">
+    <AuthForm title="Sign in">
       <form onSubmit={submit}>
         {error && <Notice kind="error">{error}</Notice>}
         <Field required label="Email" name="email" type="email" autoComplete="username" />
@@ -42,6 +43,7 @@ export function Login() {
         <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <Link to="/forgot-password">Forgot your password?</Link>
-    </Card>
+      <Link to="/">Back to the home page</Link>
+    </AuthForm>
   );
 }

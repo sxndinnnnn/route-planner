@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Card, Field, Notice } from "../components";
+import { Field, Notice } from "../components";
 import { supabase } from "../lib/supabase";
+import { AuthForm } from "./AuthLayout";
 
 const MIN_LENGTH = 10;
 
@@ -29,7 +30,7 @@ export function SetPassword({ email, onDone }: { email: string; onDone: () => vo
   }
 
   return (
-    <Card title="Choose a password">
+    <AuthForm title="Choose a password">
       <form onSubmit={submit}>
         <p>For {email}. Use at least {MIN_LENGTH} characters.</p>
         {error && <Notice kind="error">{error}</Notice>}
@@ -40,6 +41,6 @@ export function SetPassword({ email, onDone }: { email: string; onDone: () => vo
           autoComplete="new-password" />
         <button disabled={busy}>{busy ? "Saving…" : "Save and continue"}</button>
       </form>
-    </Card>
+    </AuthForm>
   );
 }

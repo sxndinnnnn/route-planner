@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Card, Field, Notice } from "../components";
+import { Field, Notice } from "../components";
 import { supabase } from "../lib/supabase";
+import { AuthForm } from "./AuthLayout";
 
 export function ForgotPassword() {
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
@@ -26,7 +27,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <Card title="Reset your password">
+    <AuthForm title="Reset your password">
       {state === "sent" ? (
         // The same answer for unknown addresses, so this page doesn't reveal who has an account.
         <Notice kind="info">
@@ -42,6 +43,6 @@ export function ForgotPassword() {
         </form>
       )}
       <Link to="/login">Back to sign in</Link>
-    </Card>
+    </AuthForm>
   );
 }

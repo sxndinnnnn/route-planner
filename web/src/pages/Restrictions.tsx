@@ -1,4 +1,5 @@
 import type { LineString } from "geojson";
+import { Circle, Pentagon, Search, Spline } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "../components";
 import { api } from "../lib/api";
@@ -12,6 +13,11 @@ const EMPTY: Omit<Draft, "shape"> = {
   id: null, geometry: null, name: "", reason: "", radius_m: null, blocks_all_types: true,
   vehicle_type_ids: [], active: true, valid_from: null, valid_to: null,
 };
+const TOOLS = [
+  { shape: "line", name: "Block a road", Icon: Spline },
+  { shape: "polygon", name: "Block an area", Icon: Pentagon },
+  { shape: "circle", name: "Block a circle", Icon: Circle },
+] as const satisfies { shape: Shape; name: string; Icon: unknown }[];
 const NO_RESTRICTIONS: Restriction[] = [];
 
 function toDraft({ cuts: _, cuts_outdated: __, ...rest }: Restriction): Draft {
@@ -37,6 +43,11 @@ function statusOf(r: Restriction): string {
   return "On";
 }
 
+const whoOf = (r: Restriction, types: VehicleType[]) =>
+  r.blocks_all_types
+    ? "All truck types"
+    : r.vehicle_type_ids.map((id) => types.find((t) => t.id === id)?.name ?? "Unknown").join(", ");
+
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -46,6 +57,8 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [preview, setPreview] = useState<PreviewState>({ status: "none" });
+
+  const [search, setSearch] = useState("");
 
   const restrictions = list.data ?? NO_RESTRICTIONS;
   const selected = restrictions.find((r) => r.id === selectedId) ?? null;
@@ -90,24 +103,34 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
     setSelectedId(saved.id);
   }
 
+  const wanted = search.trim().toLowerCase();
+  // The open one stays, so picking it on the map always shows it.
+  const listed = restrictions.filter((r) => r.id === selectedId ||
+    `${r.name} ${r.reason} ${whoOf(r, types.data ?? [])}`.toLowerCase().includes(wanted));
   const outdated = restrictions.filter((r) => r.cuts_outdated).length;
   return (
     <div className="split">
+      <div className="stage">
+        <RestrictionMap restrictions={restrictions} selected={selected} draft={draft}
+          preview={preview.status === "ready" ? preview.preview : null}
+          onSelect={setSelectedId} onDrawn={drawn} />
+        {canEdit && !draft && (
+          <div className="tools" role="group" aria-label="Block something new">
+            {TOOLS.map(({ shape, name, Icon }) => (
+              <button key={shape} onClick={() => setDraft({ ...EMPTY, shape })}>
+                <Icon size={18} aria-hidden="true" /> {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <section className="panel" aria-label="Restrictions">
         {draft ? (
           <RestrictionForm draft={draft} vehicleTypes={types.data ?? []} preview={preview}
             area={asArea(draft)} onChange={change} onSave={save} onCancel={() => setDraft(null)} />
         ) : (
           <div className="panel-body">
-            {canEdit && (
-              <div className="tools" role="group" aria-label="Block something new">
-                {(["line", "polygon", "circle"] as Shape[]).map((shape) => (
-                  <button key={shape} onClick={() => setDraft({ ...EMPTY, shape })}>
-                    {{ line: "Block a road", polygon: "Block an area", circle: "Block a circle" }[shape]}
-                  </button>
-                ))}
-              </div>
-            )}
+            <h1>Restrictions</h1>
             {(list.error || types.error) && (
               <Notice kind="error">
                 {(list.error ?? types.error)!.message}{" "}
@@ -124,10 +147,18 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
             )}
             {!list.data && !list.error && <p>Loading restrictions…</p>}
             {list.data?.length === 0 && (
-              <p>Nothing is blocked yet.{canEdit && " Choose a button above, then draw on the map."}</p>
+              <p>Nothing is blocked yet.{canEdit && " Choose a button on the map, then draw on the map."}</p>
             )}
+            {restrictions.length > 0 && (
+              <div className="search">
+                <Search size={18} aria-hidden="true" />
+                <input type="search" aria-label="Search restrictions" placeholder="Name, reason or truck type"
+                  value={search} onChange={(e) => setSearch(e.target.value)} />
+              </div>
+            )}
+            {restrictions.length > 0 && listed.length === 0 && <p>No restriction matches that search.</p>}
             <ul className="list">
-              {restrictions.map((r) => (
+              {listed.map((r) => (
                 <li key={r.id} className={r.id === selectedId ? "picked" : ""}>
                   <button className="row" aria-expanded={r.id === selectedId}
                     onClick={() => setSelectedId(r.id === selectedId ? null : r.id)}>
@@ -135,6 +166,7 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
                     <span className={`tag ${statusOf(r) === "On" ? "on" : ""}`}>
                       {r.cuts_outdated ? "Check road" : statusOf(r)}
                     </span>
+                    <small>{whoOf(r, types.data ?? [])}</small>
                   </button>
                   {r.id === selectedId && (
                     <Details key={r.id} restriction={r} types={types.data ?? []} canEdit={canEdit}
@@ -146,9 +178,6 @@ export default function Restrictions({ canEdit }: { canEdit: boolean }) {
           </div>
         )}
       </section>
-      <RestrictionMap restrictions={restrictions} selected={selected} draft={draft}
-        preview={preview.status === "ready" ? preview.preview : null}
-        onSelect={setSelectedId} onDrawn={drawn} />
     </div>
   );
 }
@@ -165,7 +194,6 @@ function Details({ restriction: r, types, canEdit, onEdit, onChanged }: DetailsP
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const names = r.vehicle_type_ids.map((id) => types.find((t) => t.id === id)?.name ?? "Unknown");
 
   async function run(method: string, body?: unknown) {
     setBusy(true);
@@ -187,7 +215,7 @@ function Details({ restriction: r, types, canEdit, onEdit, onChanged }: DetailsP
         {{ line: `Road, ${r.cuts.length} segments blocked`, polygon: "Area",
           circle: `Circle, ${r.radius_m} m radius` }[r.shape]}
         {" · "}
-        {r.blocks_all_types ? "All truck types" : names.join(", ")}
+        {whoOf(r, types)}
       </p>
       {(r.valid_from || r.valid_to) && (
         <p>
