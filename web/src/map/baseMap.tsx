@@ -4,7 +4,7 @@ import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Notice } from "../components";
+import { Notice } from "../components/ui";
 import { circlePolygon } from "../lib/geo";
 import { useTheme, type Theme } from "../lib/theme";
 import type { Geometry, Restriction } from "../lib/types";

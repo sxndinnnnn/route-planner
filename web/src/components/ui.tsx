@@ -1,7 +1,7 @@
 import { Moon, Sun } from "lucide-react";
 import { motion } from "motion/react";
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { pickTheme, useTheme } from "./lib/theme";
+import { pickTheme, useTheme } from "../lib/theme";
 
 export function Logo() {
   return (

@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { clock } from "./lib/job";
+import { clock } from "../lib/job";
 
 export type Lane = { ref: string; colour: string; stops: { ref: string; arrival: string }[] };
 

@@ -1,6 +1,7 @@
+from fastapi.testclient import TestClient
+
 from app.main import app
 from app.routing.engine import get_engine
-from fastapi.testclient import TestClient
 
 
 def test_health(tile_path, monkeypatch):

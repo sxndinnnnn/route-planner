@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Field, Notice } from "../components";
+import { Field, Notice } from "../components/ui";
 import { linkFailed, supabase } from "../lib/supabase";
-import { AuthForm } from "./AuthLayout";
+import { AuthForm } from "../components/AuthLayout";
 
 export function Login() {
   const [error, setError] = useState(

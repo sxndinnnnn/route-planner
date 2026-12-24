@@ -1,7 +1,10 @@
 {
-  "name": "truck-routing-web",
+  "name": "route-planner-web",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -13,7 +13,7 @@ export type VehicleType = {
   active: boolean;
 };
 
-export type RestrictionFields = {
+type RestrictionFields = {
   name: string;
   reason: string;
   shape: Shape;

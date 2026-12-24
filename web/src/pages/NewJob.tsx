@@ -1,7 +1,7 @@
 import { Plus, Upload, X } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Field, Notice } from "../components";
+import { Field, Notice } from "../components/ui";
 import { api } from "../lib/api";
 import { buildJob, download, tomorrow, type JobDetail, type Truck } from "../lib/job";
 import { readStops, TEMPLATE, type StopFile } from "../lib/stopFile";

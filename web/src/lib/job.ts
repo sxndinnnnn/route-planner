@@ -4,9 +4,9 @@ import type { FileStop, RowProblem } from "./stopFile";
 import type { Restriction } from "./types";
 
 export type Variant = "restricted" | "baseline";
-export type JobStatus = "done" | "flagged" | "failed";
-export type Problem = { ref: string; code: string; reason: string };
-export type Violation = {
+type JobStatus = "done" | "flagged" | "failed";
+type Problem = { ref: string; code: string; reason: string };
+type Violation = {
   restriction_name: string;
   location: [number, number];
   length_m: number;
@@ -30,7 +30,7 @@ export type JobInput = {
   }[];
 };
 
-export type JobRoute = {
+type JobRoute = {
   variant: Variant;
   vehicle_ref: string;
   stops: { ref: string; arrival: string; wait_s: number }[];
@@ -40,7 +40,7 @@ export type JobRoute = {
   violations: Violation[];
 };
 
-export type JobStop = {
+type JobStop = {
   ref: string;
   lat: number;
   lon: number;
@@ -85,7 +85,7 @@ export type JobRow = {
 // ------------------------------------------------------------ building a job
 
 const OFFSET = "+05:30"; // Sri Lanka, all year
-export const TIME_ZONE = "Asia/Colombo";
+const TIME_ZONE = "Asia/Colombo";
 
 export const tomorrow = () =>
   new Date(Date.now() + 24 * 3600_000).toLocaleDateString("en-CA", { timeZone: TIME_ZONE });

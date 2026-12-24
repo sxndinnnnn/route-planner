@@ -2,8 +2,9 @@ import contextlib
 import json
 from types import SimpleNamespace
 
-import fetch_tiles
 import pytest
+
+import fetch_tiles
 import upload_tiles
 
 

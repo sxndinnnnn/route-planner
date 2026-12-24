@@ -5,10 +5,11 @@ import time
 
 import jwt
 import pytest
-from app import auth
-from app.main import app
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
+
+from app import auth
+from app.main import app
 
 URL = "https://project.test"
 KEY = ec.generate_private_key(ec.SECP256R1())

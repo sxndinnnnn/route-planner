@@ -1,4 +1,5 @@
 import numpy as np
+
 from app.routing import matrix
 from app.routing.matrix import UNREACHABLE, build_matrix, road_problems
 from helpers import SMALL, TALL

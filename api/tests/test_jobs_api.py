@@ -4,9 +4,10 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.routers import jobs
 from app.routing.errors import RoutingError
-from fastapi.testclient import TestClient
 from local_supabase import sql
 from synthetic import ISLAND_COL, at
 
@@ -184,14 +185,14 @@ def test_job_starts_are_limited_per_person(admin, people, truck, supabase):
 
 
 def test_the_log_has_sizes_and_timings_but_no_personal_details(admin, truck, caplog):
-    logger = logging.getLogger("truck_routing")
+    logger = logging.getLogger("route_planner")
     logger.addHandler(caplog.handler)
     try:
         answer = admin.api("POST", "/api/optimize", json=body(truck, [(3, 1.5)]))
         admin.api("GET", f"/api/jobs/{answer.json()['id']}")
     finally:
         logger.removeHandler(caplog.handler)
-    lines = [json.loads(r.message) for r in caplog.records if r.name == "truck_routing"]
+    lines = [json.loads(r.message) for r in caplog.records if r.name == "route_planner"]
     assert (lines[0]["stops"], lines[0]["job_status"], lines[0]["user"]) == (1, "done", admin.id)
     assert lines[0]["request_id"] == answer.headers["X-Request-Id"]
     assert lines[1]["path"] == "/api/jobs/{job_id}"

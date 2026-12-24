@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from shapely.geometry import mapping
+
 from app.routing.exclusions import match_line
 from app.routing.models import Job, Restriction, Stop, Vehicle, VehicleType
-from shapely.geometry import mapping
 from synthetic import at
 
 DAY = datetime(2027, 1, 5, 8, tzinfo=timezone(timedelta(hours=5, minutes=30)))

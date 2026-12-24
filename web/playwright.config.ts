@@ -15,7 +15,7 @@ if (!API_URL.startsWith("http://127.0.0.1:")) throw new Error("These tests only 
 Object.assign(process.env, { API_URL, SECRET_KEY, MAILPIT_URL });
 
 // The small made-up street grid that the API tests use.
-const tiles = join(tmpdir(), "truck-routing-e2e");
+const tiles = join(tmpdir(), "route-planner-e2e");
 
 export default defineConfig({
   testDir: "e2e",

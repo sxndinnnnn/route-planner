@@ -1,13 +1,13 @@
 import type { LineString } from "geojson";
 import { Circle, Pentagon, Search, Spline } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Notice } from "../components";
+import { Notice } from "../components/ui";
 import { api } from "../lib/api";
 import type { Draft, LinePreview, Restriction, Shape, VehicleType } from "../lib/types";
 import { outlineOf } from "../lib/outline";
 import { useLoad } from "../lib/useLoad";
 import { RestrictionMap, type Drawn } from "../map/RestrictionMap";
-import { RestrictionForm, type PreviewState } from "./RestrictionForm";
+import { RestrictionForm, type PreviewState } from "../components/RestrictionForm";
 
 const EMPTY: Omit<Draft, "shape"> = {
   id: null, geometry: null, name: "", reason: "", radius_m: null, blocks_all_types: true,

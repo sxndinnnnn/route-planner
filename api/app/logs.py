@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
-log = logging.getLogger("truck_routing")
+log = logging.getLogger("route_planner")
 
 
 def set_up() -> None:

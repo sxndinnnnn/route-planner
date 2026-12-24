@@ -1,6 +1,9 @@
 from datetime import timedelta
 
 import pytest
+from pydantic import ValidationError
+from shapely.geometry import LineString, shape
+
 from app.routing import job as job_module
 from app.routing import solve as solve_module
 from app.routing.errors import RoutingError
@@ -8,8 +11,6 @@ from app.routing.exclusions import build_exclusion
 from app.routing.job import run_job
 from app.routing.verify import find_violations
 from helpers import DAY, TALL, TYPES, job, line, rectangle
-from pydantic import ValidationError
-from shapely.geometry import LineString, shape
 from synthetic import ISLAND_COL, at
 
 

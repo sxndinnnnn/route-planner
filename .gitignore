@@ -1,15 +1,33 @@
+# Secrets. Only the empty template is committed.
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Python
 .venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+
+# Node and test output
 node_modules/
 dist/
+test-results/
+playwright-report/
+
+# Vercel
 .vercel/
+
+# Road data: large, and built by scripts/build_tiles.py
 /data/
 /api/data/
 *.osm.pbf
 *.tar
-test-results/
-playwright-report/
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+*.log

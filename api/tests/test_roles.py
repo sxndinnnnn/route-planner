@@ -7,6 +7,7 @@ import uuid
 
 import httpx
 import pytest
+
 from local_supabase import PASSWORD
 
 CIRCLE = {"name": "Low bridge", "shape": "circle", "radius_m": 80,

@@ -1,8 +1,8 @@
 import { motion } from "motion/react";
 import { Link } from "react-router";
-import { Logo, ThemeSwitch } from "../components";
-import { Scene } from "../Scene";
-import { Timeline, type Lane } from "../Timeline";
+import { Logo, ThemeSwitch } from "../components/ui";
+import { Scene } from "../components/Scene";
+import { Timeline, type Lane } from "../components/Timeline";
 
 const STEPS = [
   { title: "Block the roads you know are bad",

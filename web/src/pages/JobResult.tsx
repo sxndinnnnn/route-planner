@@ -1,12 +1,12 @@
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Card, Loading, Notice } from "../components";
+import { Card, Loading, Notice } from "../components/ui";
 import { clock, day, download, duration, km, toCsv, type JobDetail, type Variant } from "../lib/job";
 import { useTheme } from "../lib/theme";
 import { useLoad } from "../lib/useLoad";
 import { PlanMap, type MapMarker, type MapRoute } from "../map/PlanMap";
-import { Timeline } from "../Timeline";
+import { Timeline } from "../components/Timeline";
 
 // Red is kept for restrictions.
 const COLOURS = {

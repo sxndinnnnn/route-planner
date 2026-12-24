@@ -1,6 +1,8 @@
 from datetime import timedelta
 
 import pytest
+from shapely.geometry import LineString, Point
+
 from app.routing.engine import location, truck_costing
 from app.routing.errors import RoutingError
 from app.routing.exclusions import (
@@ -15,7 +17,6 @@ from app.routing.exclusions import (
 )
 from app.routing.models import Restriction
 from helpers import DAY, SHIFT, SMALL, line, rectangle
-from shapely.geometry import LineString, Point
 from synthetic import OVERPASS_COL, at
 
 

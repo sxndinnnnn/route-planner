@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Field, Notice } from "../components";
+import { Field, Notice } from "./ui";
 import type { Draft, LinePreview, VehicleType } from "../lib/types";
 
 export type PreviewState =

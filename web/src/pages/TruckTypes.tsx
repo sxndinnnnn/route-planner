@@ -1,10 +1,10 @@
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Field, Notice } from "../components";
+import { Field, Notice } from "../components/ui";
 import { api } from "../lib/api";
 import type { VehicleType } from "../lib/types";
 import { useLoad } from "../lib/useLoad";
-import { TruckDrawing } from "../TruckDrawing";
+import { TruckDrawing } from "../components/TruckDrawing";
 
 const SIZES = [
   { key: "height_m", label: "Height (m)", max: 10 },

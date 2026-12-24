@@ -2,6 +2,7 @@
 import uuid
 
 import pytest
+
 from app.routing.engine import get_engine
 from local_supabase import TRUCK
 from synthetic import OSM_DATE, at

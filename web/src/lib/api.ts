@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type Role = "admin" | "planner";
+type Role = "admin" | "planner";
 export type Me = { id: string; email: string; full_name: string; role: Role };
 
 export class ApiError extends Error {

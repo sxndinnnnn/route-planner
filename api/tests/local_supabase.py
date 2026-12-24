@@ -14,12 +14,13 @@ from pathlib import Path
 
 import httpx
 import pytest
-from app import auth
-from app.main import app
 from fastapi.testclient import TestClient
 
+from app import auth
+from app.main import app
+
 ROOT = Path(__file__).resolve().parents[2]
-PASSWORD = "correct-horse-battery"
+PASSWORD = uuid.uuid4().hex  # a new one each run
 TRUCK = {"height_m": 3.8, "width_m": 2.5, "length_m": 9, "weight_t": 15}
 
 

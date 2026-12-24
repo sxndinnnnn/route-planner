@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
 
 const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
-export const PASSWORD = "correct-horse-battery";
+export const PASSWORD = crypto.randomUUID(); // a new one each run
 
 export const authAdmin = (path: string, body: unknown) =>
   fetch(`${API_URL}/auth/v1/${path}`, {

@@ -1,8 +1,8 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Outlet } from "react-router";
-import { Logo, ThemeSwitch } from "../components";
-import { Scene } from "../Scene";
+import { Logo, ThemeSwitch } from "./ui";
+import { Scene } from "./Scene";
 
 /** Signing in and passwords: a form beside the moving picture, which keeps going between them. */
 export function AuthLayout({ children }: { children?: ReactNode }) {

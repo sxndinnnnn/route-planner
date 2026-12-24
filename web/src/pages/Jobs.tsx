@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
-import { Notice } from "../components";
+import { Notice } from "../components/ui";
 import { day, duration, km, type JobRow } from "../lib/job";
 import { useLoad } from "../lib/useLoad";
 
